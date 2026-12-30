@@ -1,10 +1,33 @@
 // Every sound is made here, live: no recordings.
 const R = () => Math.random() * 2 - 1, U = (a, b) => a + Math.random() * (b - a);
 export class Snd {
-  constructor(ctx) { this.vol = 1; this.music = 1; if (ctx) this.wire(ctx); }
-  start() { if (this.c) { this.c.resume?.(); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; try { this.wire(new K({ latencyHint: 'interactive' })); } catch { /* no sound on this device */ } }
+  constructor(ctx) { this.vol = 1; this.music = 1; this.still = this.tries = this.fresh = 0; this.asked = this.tapped = this.made = -1e9; this.away = false; if (ctx) this.wire(ctx); }
+
+  // ------------------------------------------------ keeping the sound alive
+  // An iPhone can take the sound away from a page at any moment: a call, an alarm, Siri, another app, the screen locking. It
+  // doesn't give it back by itself, and now and then it says it's playing while its clock stands still. So we watch that clock,
+  // ask for the sound back, and when asking doesn't help we start again with a new one
+  start() { if (this.c) return this.wake(true); this.open(); }
+  open() {
+    const K = window.AudioContext || window.webkitAudioContext; if (!K) return; this.loud(); let c; try { c = new K({ latencyHint: 'interactive' }); } catch { return; /* no sound on this device */ }
+    this.wire(c); this.nt = c.currentTime + .08; this.still = this.tries = 0; this.last = -1; c.onstatechange = () => { if (c === this.c && c.state !== 'running') setTimeout(() => this.wake(false), 250); };
+    if (this.eye) return; this.eye = setInterval(() => this.look(), 500); for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => this.wake(true), { capture: true, passive: true });
+  }
+  // web games are silent on a phone that's on silent unless they say they're playing something. With our own sound and music both off, leave other apps' music alone
+  loud() { try { if (navigator.audioSession) navigator.audioSession.type = this.vol || this.music ? 'playback' : 'ambient'; } catch { /* older phones */ } }
+  look() { const c = this.c; if (!c || this.away) return; const t = c.currentTime; if (c.state === 'running' && t !== this.last) { this.still = this.tries = this.fresh = 0; } else this.still++; this.last = t; if (this.still > 1) this.wake(false); }
+  wake(tap) {
+    const c = this.c, now = performance.now(); if (!c || this.away) return; if (c.state === 'closed') return void (tap && this.renew(now)); const stuck = c.state === 'running'; if (stuck && this.still < 2 || now - (tap ? this.tapped : this.asked) < (tap ? 350 : 900)) return;
+    if (tap) { this.tapped = now; if (++this.tries > 2 && this.renew(now)) return; } this.asked = now; const go = () => { try { c.resume()?.catch?.(() => {}); } catch { /* the next tap tries again */ } }; if (!stuck) return go();
+    let once = 0; const then = () => { if (!once++) go(); }; try { c.suspend()?.then?.(then, then); } catch { /* fine */ } setTimeout(then, 300);
+  }
+  // asking didn't help: throw it away and make another, unless the last few were no better
+  renew(now) { if (now - this.made > 9000) this.fresh = 0; if (++this.fresh > 4) return false; this.made = now; const c = this.c; try { c.onstatechange = null; if (c.state !== 'closed') c.close()?.catch?.(() => {}); } catch { /* gone already */ } try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* older phones */ } this.open(); return true; }
+  // off to another app, and back
+  rest() { this.away = true; try { this.c?.suspend()?.catch?.(() => {}); } catch { /* fine */ } }
+  back() { if (!this.away) return; this.away = false; this.still = 2; this.asked = -1e9; this.last = -1; this.wake(false); }
   wire(c) {
-    this.c = c; const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }; const cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 12; cp.ratio.value = 7; cp.attack.value = .003; cp.release.value = .18; const lm = c.createDynamicsCompressor(); lm.threshold.value = -5; lm.knee.value = 0; lm.ratio.value = 20; lm.attack.value = .001; lm.release.value = .09; cp.connect(lm); lm.connect(c.destination); this.out = g(this.vol * .72, cp); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.out); this.fx = g(1, this.lp); this.mus = g(.24 * this.music, this.lp); this.duck = g(1, this.mus);
+    this.c = c; const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }; const cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 12; cp.ratio.value = 7; cp.attack.value = .003; cp.release.value = .18; const lm = c.createDynamicsCompressor(); lm.threshold.value = -5; lm.knee.value = 0; lm.ratio.value = 20; lm.attack.value = .001; lm.release.value = .09; cp.connect(lm); lm.connect(c.destination); this.end = lm; this.out = g(this.vol * .72, cp); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.out); this.fx = g(1, this.lp); this.mus = g(.24 * this.music, this.lp); this.duck = g(1, this.mus);
     const N = c.sampleRate * 2, b = this.noise = c.createBuffer(1, N, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < N; i++) d[i] = R(); const L = c.sampleRate * 2.2 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); let z = 0; for (let i = 0; i < L; i++) { const t = i / L; z += (R() - z) * (.55 - .45 * t); q[i] = z * (1 - t) ** 3.2; } } const cv = c.createConvolver(); cv.buffer = ir; cv.connect(this.lp); this.rev = g(.9, cv); const sh = this.dist = c.createWaveShaper(), cur = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; cur[i] = Math.tanh(x * 3.2); } sh.curve = cur; sh.connect(this.fx);
     // sounds that never stop, only rise and fall
     this.wind = this.loop('bandpass', 500, .8, 0); this.hum = c.createOscillator(); this.hum.type = 'sawtooth'; this.hum.frequency.value = 60; this.humF = c.createBiquadFilter(); this.humF.type = 'lowpass'; this.humF.frequency.value = 300; this.humG = g(0, this.dist); this.hum.connect(this.humF); this.humF.connect(this.humG); this.hum.start(); this.fire = this.loop('bandpass', 1400, .5, 0); this.ray = this.loop('bandpass', 900, .4, 0);
@@ -37,7 +60,7 @@ export class Snd {
   // every picture: how fast the air moves, how hard the power hums, how high up we are
   air(speed, charge, beam, alt, flame) { if (!this.c) return; const t = this.c.currentTime, s = (p, v, k = .07) => p.setTargetAtTime(v, t, k); const thin = alt > 14000 ? Math.max(0, 1 - (alt - 14000) / 26000) : 1; s(this.wind.g, Math.min(.55, speed / 420) * (.12 + .88 * thin)); s(this.wind.f, 260 + Math.min(1500, speed * 3)); s(this.humG.gain, charge * .16); s(this.hum.frequency, 46 + charge * 74, .1); s(this.humF.frequency, 220 + charge * 1100, .1); s(this.fire.g, flame * .10); s(this.ray.g, beam * .55, .04); s(this.lp.frequency, 620 + 19000 * thin * thin, .25); }
   hush() { if (this.c) this.air(0, 0, 0, 0, 0); }
-  set(v, m) { this.vol = v; this.music = m; if (this.c) { this.out.gain.setTargetAtTime(v * .72, this.c.currentTime, .05); this.mus.gain.setTargetAtTime(.24 * m, this.c.currentTime, .05); } }
+  set(v, m) { this.vol = v; this.music = m; this.loud(); if (this.c) { this.out.gain.setTargetAtTime(v * .72, this.c.currentTime, .05); this.mus.gain.setTargetAtTime(.24 * m, this.c.currentTime, .05); } }
 
   // ------------------------------------------------ the music: steppers drums, a heavy bass and an off-beat organ
   play() { if (!this.c || this.seq) return; this.st = 0; this.nt = this.c.currentTime + .08; this.heat = 0; this.duck.gain.setTargetAtTime(1, this.c.currentTime, .05); this.seq = setInterval(() => this.tick(), 45); }
