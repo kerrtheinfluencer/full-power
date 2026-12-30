@@ -1,12 +1,27 @@
 // Shared shader pieces. Units: metres. Everything drawn is placed relative to the camera.
+import * as T from 'three';
+// Soft noise is asked for dozens of times in every dot, so it isn't worked out there: each dot of this picture holds the four corner values of one square, and one look fetches them all
+const NQ = 256, hash = (x, y) => { const f = v => v - Math.floor(v); let a = f(x * .1031), b = f(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return f((a + b) * c); };
+export const NOISE = { value: (() => { const v = new Uint8Array(NQ * NQ), d = new Uint8Array(NQ * NQ * 4); for (let y = 0; y < NQ; y++) for (let x = 0; x < NQ; x++) v[y * NQ + x] = Math.min(255, hash(x, y) * 256); const g = (x, y) => v[(y & NQ - 1) * NQ + (x & NQ - 1)]; for (let y = 0; y < NQ; y++) for (let x = 0; x < NQ; x++) d.set([g(x, y), g(x + 1, y), g(x, y + 1), g(x + 1, y + 1)], (y * NQ + x) * 4); const t = new T.DataTexture(d, NQ, NQ, T.RGBAFormat, T.UnsignedByteType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })() };
+// Every material is made here. The drawn look is the only look there is, so the question is settled before the graphics chip ever sees it
+const plain = s => s.replace(/uniform float ([^;]*\buToon\b[^;]*);/g, (_, a) => { const l = a.split(',').map(x => x.trim()).filter(x => x && x !== 'uToon'); return l.length ? `uniform float ${l.join(',')};` : ''; });
+// The colour the far distance fades to barely changes from one dot to the next, so for land and rock it's worked out at the corners of each triangle. mist: true asks for that; the shader must give vR, the place seen from the camera
+const need = (s, l) => l.filter(([, n]) => !new RegExp(`uniform [a-z0-9 ]+[^;]*\\b${n}\\b[^;]*;`).test(s)).map(([t, n]) => `uniform ${t} ${n};`).join(' ');
+const MISTV = `const float RG_=6360.; float ma(float x){ float a=abs(x), r=sqrt(max(1.-a,0.))*(1.5707288+a*(-.2121144+a*(.0742610-.0187293*a))); return x<0.?3.14159265-r:r; }
+vec3 mistAt(vec3 rel){ vec3 d=rel/max(length(rel),1e-3); d=normalize(vec3(d.x,max(d.y,.015)+.02,d.z)); float h=max((uCam.y-uSea)*1e-3,.002), r=RG_+h, hz=-sqrt(max(0.,1.-(RG_*RG_)/(r*r))), a=1.5707963-ma(clamp(d.y,-1.,1.)), ah=1.5707963-ma(hz), v; if(a>ah) v=.5+.5*sqrt(max((a-ah)/(1.5707963-ah),0.)); else v=.5-.5*sqrt(max((ah-a)/(1.5707963+ah),0.)); vec2 s=normalize(uSun.xz), e=length(d.xz)>1e-5?normalize(d.xz):s; float u=ma(clamp(dot(s,e),-1.,1.))/3.14159265; return textureLod(tSky,vec2(sqrt(max(u,0.))*(191./192.)+.5/192.,clamp(v,.5/108.,1.-.5/108.)),0.).rgb*15.; }
+`;
+const misty = p => { const v = p.vertexShader, i = v.lastIndexOf('void main(){'); p.vertexShader = v.slice(0, i) + need(v, [['sampler2D', 'tSky'], ['vec3', 'uSun'], ['vec3', 'uCam'], ['float', 'uSea']]) + ' out vec3 vHz;\n' + MISTV + 'void place(){' + v.slice(i + 12) + '\nvoid main(){ place(); vHz=mistAt(vR); }'; p.fragmentShader = '#define VMIST\n' + p.fragmentShader; };
+export const raw = p => { p.vertexShader = plain(p.vertexShader); p.fragmentShader = plain(p.fragmentShader); if (p.mist) misty(p); delete p.mist; (p.uniforms ??= {}).tNz = NOISE; return new T.RawShaderMaterial(p); };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D;
+#define uToon 1.
+uniform highp sampler2D tNz;
 #define PI 3.14159265
 float sat(float x){ return clamp(x,0.,1.); } vec3 sat3(vec3 x){ return clamp(x,0.,1.); }
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float hash13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 vec2 hash22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
-float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
+float vnoise(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); vec4 h=texelFetch(tNz,ivec2(i)&255,0); vec2 a=mix(h.xz,h.yw,f.x); return mix(a.x,a.y,f.y); }
 // some chips (iPhones among them) answer "not a number" for the power or root of a hair below zero, and one such pixel
 // spreads into a black square. Nothing in these shaders is allowed to go there.
 float pw(float x,float y){ return pow(max(x,0.),y); } vec2 pw(vec2 x,vec2 y){ return pow(max(x,vec2(0.)),y); } vec3 pw(vec3 x,vec3 y){ return pow(max(x,vec3(0.)),y); } float root(float x){ return sqrt(max(x,0.)); }
@@ -41,12 +56,19 @@ vec2 skyUV(vec3 d, float hkm){
 vec4 skyFull(vec3 d){ float h=max((uCam.y-uSea)*1e-3,.002); vec4 s=texture(tSky,skyUV(d,h)); return vec4(s.rgb*SKYEXP,s.a); }
 vec3 skyL(vec3 d){ return skyFull(d).rgb; }
 // light mist: near things keep their colour, far things take the sky's
+#ifdef VMIST
+in vec3 vHz;
+#endif
 vec3 aerial(vec3 c, vec3 rel){
   float dist=length(rel); vec3 d=rel/max(dist,1e-3);
   float hc=max(uCam.y-uSea,0.), hp=max(hc+rel.y,0.), H=1500.; float dh=clamp((hp-hc)/H,-60.,60.);
   float dens=exp(-hc/H)*(abs(dh)>1e-3?(1.-exp(-dh))/dh:1.);
   vec3 k=vec3(.052,.074,.112)*1e-3*1.75; vec3 T=exp(-k*dist*dens);
+#ifdef VMIST
+  vec3 hz=vHz;
+#else
   vec3 hz=skyL(normalize(vec3(d.x,max(d.y,.015)+.02,d.z)));
+#endif
   float g=pw(sat(dot(d,uSun)),6.); vec3 q=c*T+hz*(1.-T)*(1.+.35*g); return uNight.x>.001?mix(q,dot(q,vec3(.3,.5,.2))*vec3(.035,.085,.215)+q*vec3(.03,.05,.09),uNight.x*NIGHTK):q;
 }
 `;

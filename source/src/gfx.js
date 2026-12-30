@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { COMMON, ATMO, SKYREAD, FXLIGHT } from './glsl.js';
+import { COMMON, ATMO, SKYREAD, FXLIGHT, raw } from './glsl.js';
 
 const VS = /* glsl */`in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 const cam0 = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 export function pass(fs, uniforms, opt = {}) {
-  const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: opt.vs || VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, ...opt.mat });
+  const m = raw({ glslVersion: T.GLSL3, vertexShader: opt.vs || VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, ...opt.mat });
   const mesh = new T.Mesh(tri, m); mesh.frustumCulled = false; const sc = new T.Scene(); sc.add(mesh);
   return { m, u: uniforms, sc, mesh };
 }
@@ -212,7 +212,10 @@ vec3 holeGlow(vec3 p){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ if(uHoleC[i].a<=0.
 `;
 
 // ---------------------------------------------------------------- the sea and everything beyond the detailed ground
+// the sun never moves, so what the air takes out of its light on the way down is one colour, worked out here
+const SUNAIR = (() => { const mu = .5 / Math.hypot(.78, .5, .44), r = 6360.05, R = 6460, d = -r * mu + Math.sqrt(r * r * (mu * mu - 1) + R * R), s = [0, 0, 0], N = 200, dt = d / N; for (let i = 0; i < N; i++) { const t = (i + .5) * dt, h = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - 6360), a = Math.exp(-h / 8), m = Math.exp(-h / 1.2), o = Math.max(0, 1 - Math.abs(h - 25) / 15); [5.802, 13.558, 33.1].forEach((b, k) => s[k] += (b * 1e-3 * a + (3e-3 + .36e-3) * m + [.650, 1.881, .085][k] * 1e-3 * o) * dt); } return s.map(x => Math.exp(-x).toFixed(5)); })();
 export const OCEAN = /* glsl */`
+const vec3 SUNAIR=vec3(${SUNAIR.join(',')});
 #ifndef TOON_U
 #define TOON_U
 uniform float uToon;
@@ -239,7 +242,7 @@ vec3 seaReal(vec3 rel, vec3 d, float dist, float depth, float foamIn){
   float f1=exp(-dist/90.), f2=exp(-dist/420.), f3=exp(-dist/2600.), f4=exp(-dist/16000.); vec2 g=s1*.55*f1+s2*.60*f2+s3*.50*f3+s4*.30*f4;
   vec3 n=normalize(vec3(g.x,1.,g.y)); float rough=mix(.035,.24,1.-exp(-dist/900.)); vec3 v=-d; float nv=max(dot(n,v),.02);
   float F=.02+.98*pw(1.-nv,5.)*exp(-rough*2.1); vec3 r=reflect(d,n); r.y=abs(r.y)+rough*.18; r=normalize(r); vec3 refl=skyL(r);
-  vec3 sunC=texture(tTrans,transUV(RG+.02,uSun.y)).rgb*SUNL; vec3 h=normalize(v+uSun); float nh=max(dot(n,h),0.), a=max(rough*rough*1.6,.0006), D=a/(PI*pw(nh*nh*(a-1.)+1.,2.)); float glint=D*.25*(.02+.98*pw(1.-max(dot(v,h),0.),5.));
+  vec3 sunC=SUNAIR*SUNL; vec3 h=normalize(v+uSun); float nh=max(dot(n,h),0.), a=max(rough*rough*1.6,.0006), D=a/(PI*pw(nh*nh*(a-1.)+1.,2.)); float glint=D*.25*(.02+.98*pw(1.-max(dot(v,h),0.),5.));
   vec3 sky=skyL(vec3(0.,1.,0.)); vec3 lit=sunC*uSun.y*.32+sky*.9; vec3 deep=vec3(.0045,.030,.060), mid=vec3(.012,.135,.165), sh=vec3(.10,.40,.36); float k=1.-exp(-depth*.085), k2=1.-exp(-depth*.020); vec3 body=mix(mix(sh,mid,k),deep,k2)*lit; body+=vec3(.0,.05,.05)*sat(s2.x*2.+s3.y)*f2*lit*.25;
   vec3 c=mix(body,refl,F)+sunC*glint*.55; float fm=foamIn; float cap=smoothstep(.40,.62,s3.x+s2.y*.6+s4.x*.5)*f3*.35; fm=sat(fm+cap*smoothstep(.45,.75,wtx(w/6.).z)); c=mix(c,lit*vec3(.66,.70,.72),fm); return c; }
 vec4 cloudAt(sampler2D t, vec2 cu){ vec2 cp=1.05/vec2(textureSize(t,0)), cx=vec2(cp.x*1.75,0.), cy=vec2(0.,cp.y*1.75); return .20*texture(t,cu)+.125*(texture(t,cu+cp)+texture(t,cu-cp)+texture(t,cu+vec2(cp.x,-cp.y))+texture(t,cu+vec2(-cp.x,cp.y)))+.075*(texture(t,cu+cx)+texture(t,cu-cx)+texture(t,cu+cy)+texture(t,cu-cy)); }

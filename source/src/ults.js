@@ -1,9 +1,9 @@
 // The finishing moves: what the world turns into while one plays, and where the camera stands.
 // The engine moves the two bodies; everything here is worked out from its clock, so both phones see the same scene.
-import * as T from 'three'; import { COMMON, ATMO, SKYREAD, FXLIGHT } from './glsl.js'; import { V } from './pose.js'; import { HIT_AT, CUT } from './sim.js';
+import * as T from 'three'; import { COMMON, ATMO, SKYREAD, FXLIGHT, raw } from './glsl.js'; import { V } from './pose.js'; import { HIT_AT, CUT } from './sim.js';
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, li = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a))), mix = (a, b, t) => a + (b - a) * t, mv = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], U = (a, b) => a + Math.random() * (b - a), R2 = () => Math.random() * 2 - 1;
 const PRE = { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
-const mat = (vs, fs, u, o = {}) => new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: COMMON + 'uniform mat4 projectionMatrix,viewMatrix;\n' + vs, fragmentShader: COMMON + 'precision highp sampler3D; uniform sampler3D tN3; uniform float uFx;\n' + fs, uniforms: u, ...o });
+const mat = (vs, fs, u, o = {}) => raw({ glslVersion: T.GLSL3, vertexShader: COMMON + 'uniform mat4 projectionMatrix,viewMatrix;\n' + vs, fragmentShader: COMMON + 'precision highp sampler3D; uniform sampler3D tN3; uniform float uFx;\n' + fs, uniforms: u, ...o });
 const MANTA = /* glsl */`float manta(vec2 p, float t){ float x=abs(p.x), yc=-.46*x*x+.10*sin(t*3.)*x; float th=.36*pw(max(1.-x,0.),1.45)*(p.y<yc?1.25:1.); float d=max(abs(p.y-yc)-th,x-1.); float tl=max(abs(p.x+.07*sin(p.y*5.+t*4.))-.030*(1.5+p.y),max(p.y+.2,-1.5-p.y)); float hn=max(abs(x-.13+.05*(p.y-.4))-.032,abs(p.y-.42)-.15); return min(min(d,tl),hn); }`;
 const TONE = /* glsl */`uniform vec4 uMood; vec3 mood(vec3 c){ return mix(c,c*uMood.rgb+uMood.rgb*.04,uMood.a*.6); }`;
 
