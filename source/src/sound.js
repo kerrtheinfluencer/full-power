@@ -53,7 +53,7 @@ export class Snd {
   // sounds that never stop, only rise and fall
   loops() {
     const c = this.c, mk = (n, to, type, hz, q) => { const s = c.createBufferSource(), g = c.createGain(), m = MAP.at[n]; s.buffer = this.bank; s.loop = true; s.loopStart = this.t0 + m[0]; s.loopEnd = this.t0 + m[0] + m[1]; g.gain.value = 0; let b = null; if (type) { b = c.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = q; s.connect(b); b.connect(g); } else s.connect(g); g.connect(to); s.start(0, s.loopStart + Math.random() * m[1] * .9); return { g: g.gain, r: s.playbackRate, f: b && b.frequency, k: m[2] }; };
-    this.L = { wind: mk('wind', this.small, 'bandpass', 700, .5), aura: mk('aura', this.small), charge: mk('charge', this.small), beam: mk('beam', this.big), pull: mk('pull', this.big), place: mk('wind', this.small, 'bandpass', 600, .8), hum: mk('void', this.small) };
+    this.L = { wind: mk('wind', this.small, 'bandpass', 700, .5), aura: mk('aura', this.small), charge: mk('charge', this.small), beam: mk('beam', this.big), pull: mk('pull', this.big), place: mk('wind', this.small, 'bandpass', 600, .8), hum: mk('void', this.small), falls: mk('wind', this.small, 'highpass', 900, .5) }; this.L.falls.r.value = 1.7;
   }
   // one sound. vol, rate, pan, at (seconds from now), echo, to, from (seconds into it)
   fire(n, o = {}) {
@@ -81,7 +81,9 @@ export class Snd {
       case EV.LAND: f(e.q > 0 ? 'splash0' : any('step', 3), e.q > 0 ? .5 * q : 3.4 * q); break; case EV.CLOUD: f('cloud', 1.3, B); break; case EV.SPACE: f('cloud', 1.1, { ...B, rate: .7 }); f('home', .7, { ...B, rate: .5 }); break;
       case EV.GROUND: if (e.p > .9 || e.q > .5) { this.dip(.5, .5, .7); this.wide('boom', 3, clamp(.42 + .24 * e.p, .3, 1.15) * far, { ...B, pan: p * .5, rate: r * (1.1 - .06 * Math.min(4, e.p)) }); } else f(any('pop', 2), .7 * q, { rate: r * .85 }); break;
       case EV.LAKE: case EV.PLUNGE: if (e.p > 1.4) { this.dip(.45, .6, .7); f('plunge', clamp(.6 + .15 * e.p, 0, 1.15) * Math.max(.5, far), B); } else f(any('splash', 3), 1.1 * Math.max(.5, q)); break; case EV.SKIP: f(any('splash', 3), clamp(.6 + .3 * e.p, 0, 1.3) * Math.max(.4, far), { rate: r * 1.08 }); break;
-      case EV.ROCK: if (e.q < .5) { this.dip(.4, .6, .65); f('rock', 1.05 * Math.max(.5, far), B); } else f('pop0', .9 * q); break;
+      case EV.ROCK: if (e.q < .5) { this.dip(.4, .6, .65); f('rock', 1.05 * Math.max(.5, far), { ...B, rate: r * U(.92, 1.06) }); } else if (e.q > 2) f('rock', .62 * Math.max(.4, far), { ...B, rate: r * 1.2 }); else f('pop0', .9 * q); break;
+      // a wall of stone: deeper than a tower, and it goes on coming down after
+      case EV.WALL: { const z = Math.max(.5, far); if (e.p === 2) { f('rock', .85 * z, { ...B, rate: .95 }); break; } this.dip(.28, .9, .55); this.wide('boom', 3, .85 * z, { ...B, pan: p * .5, rate: .84 }); f('rock', 1.1 * z, { ...B, rate: .74 }); f('rock', .5 * z, { ...B, rate: .6, at: .32 }); break; }
       case EV.BOLT: f(any('bolt', 3), .9 * q, { rate: U(.95, 1.06) * [1.1, .84, .9, 1.05, .96][k] }); skin(.7 * q); break; case EV.BOOM: f(any('pop', 2), .95 * q); break; case EV.BEAM: this.dip(.5, .6, .8); f('beamon', 1, B); break; case EV.CLASH: this.dip(.3, 1, .6); f('clash', 1.05, B); break; case EV.WELL: f('well', 1, B); break;
       case EV.POP: this.dip(.45, .5, .7); f('wrong', 1.05, B); break; case EV.ARMOR: f('block2', 1.2 * q, { rate: .8 }); break; case EV.MIRROR: f('mirror', 1, { echo: .3 }); break; case EV.HOME: f('home', 1, { to: this.big, rate: [1.12, .75, .84, 1, .89][k] }); break;
       case EV.LEVEL: if (e.p === 5) { this.dip(.4, .7, .7); f('over', 1.05, { ...B, rate: BULK[k] }); } else if (e.p === 3) { this.dip(.6, .5, .85); f(G.w.stay >= 1 ? 'level3' : 'level2', G.w.stay >= 1 ? 1 : 1.35, { rate: 1, echo: .25 }); } else if (e.p < 3) f('level' + (e.p | 0), .95 * Math.max(.4, q), { rate: 1 }); break;
@@ -95,6 +97,10 @@ export class Snd {
   // a finishing move's own score, kept in step with the picture. t: seconds since it began
   play1(k, t) { this.cut(this.scene?.x, .04); this.scene = null; const x = this.fire('ult' + k, { to: this.big, from: t, free: 1, echo: .06 }); if (!x) return; const g = this.duck.gain, n = this.c.currentTime; g.cancelScheduledValues(n); g.setTargetAtTime(.12, n, .06); g.setTargetAtTime(1, n + Math.max(.2, 4.6 - t), .5); this.scene = { x, k, t0: n - t }; }
   keep(k, t) { const s = this.scene; if (!this.c || t < .05 || t > (MAP.at['ult' + k]?.[1] || 0) - .15) return; if (!s || s.k !== k || Math.abs(this.c.currentTime - s.t0 - t) > .2) { if (performance.now() - (this.kept || 0) < 500) return; this.kept = performance.now(); this.play1(k, t); } }
+  // what was left standing comes down. l: how far off it is
+  thud(b, l, pan) { if (!this.c) return; const v = clamp((b.big ? 120 : 46) / (l + 40), .12, 1), o = { to: this.big, echo: .35, pan: clamp(pan, -.7, .7) * .7 }; if (b.sea) return void this.fire('plunge', { ...o, vol: .8 * v, rate: .85 }); if (b.big) this.wide('boom', 3, .95 * v, { ...o, rate: .66 }); this.fire('rock', { ...o, vol: (b.big ? 1 : .8) * v, rate: b.big ? .55 : U(.66, .8), free: 1 }); this.fire('rock', { ...o, vol: .4 * v, rate: b.big ? .7 : .95, at: .16, free: 1 }); }
+  // the waterfall, by how near you are to it
+  falls(d) { const L = this.L; if (!this.c || !L) return; L.falls.g.setTargetAtTime(L.falls.k * (d < 300 ? .62 * (1 - d / 300) ** 2.4 : 0), this.c.currentTime, .25); }
   roar(k = 0, v = 1) { this.fire('roar' + k, { vol: v, to: this.big, echo: .3, free: 1 }); }
   call() { this.dip(.6, .6); this.fire('fight', { to: this.big, echo: .3, free: 1 }); } // "Fight!"
   step(p, hard, wet, big) { this.fire(any(wet ? 'wade' : 'step', wet ? 2 : 3), { vol: clamp(.35 + .75 * hard, 0, 1.3) * (big ? 1.7 : 1), rate: U(.9, 1.12) * (big ? .7 : 1), pan: p }); }
@@ -107,7 +113,7 @@ export class Snd {
   }
   // time slows down: everything goes under, the music as well, and it all comes back in a rush
   slow(on) { if (!this.c || this.slo === on) return; this.slo = on; const t = this.c.currentTime; this.mlp.frequency.setTargetAtTime(on ? 380 : 20000, t, on ? .06 : .02); if (on) this.fire('cloud', { vol: .75, rate: .5, to: this.big, free: 1 }); else { this.woke = t + .35; this.lp.frequency.setTargetAtTime(20000, t, .012); } }
-  hush() { if (!this.c) return; this.air(0, 0, 0, 0, 0); if (this.scene) { this.cut(this.scene.x, .05); this.scene = null; } }
+  hush() { if (!this.c) return; this.falls(1e4); this.air(0, 0, 0, 0, 0); if (this.scene) { this.cut(this.scene.x, .05); this.scene = null; } }
   set(v, m) { this.vol = v; this.music = m; this.loud(); if (!this.c) return; const t = this.c.currentTime; this.fx.gain.setTargetAtTime(v, t, .05); if (this.seq) this.mus.gain.setTargetAtTime(this.band(), t, .05); }
 
   // ------------------------------------------------ the music: E minor, 146 beats a minute, an orchestra and war drums, mixed beforehand.
