@@ -2,7 +2,7 @@
 import { build } from 'esbuild'; import fs from 'fs'; import path from 'path'; import { deflateSync } from 'fflate';
 const names = [], pk = { name: 'pack', setup(b) { b.onLoad({ filter: /assets\/.*\.(bin|webp|wasm)$/ }, a => { const n = path.basename(a.path); if (!names.includes(n)) names.push(n); return { contents: `export default globalThis.FILES(${JSON.stringify(n)})`, loader: 'js' }; }); } };
 const pre = await build({ entryPoints: ['src/unpack.js'], bundle: true, format: 'iife', minify: true, write: false, target: ['es2020', 'safari15'] });
-const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', minify: true, write: false, target: ['es2020', 'safari15'], plugins: [pk], define: { ONLINE: 'false' }, legalComments: 'none', logLevel: 'warning' });
+const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', minify: true, write: false, target: ['es2020', 'safari15'], plugins: [pk], define: { ONLINE: 'false', RULES: '""' }, legalComments: 'none', logLevel: 'warning' });
 // shaders are the bulk of the text: squeeze their spaces
 let js = r.outputFiles[0].text; js = js.replace(/<\/script/gi, '<\\/script');
 const head = [], parts = []; let off = 0; for (const n of names) { const b = fs.readFileSync('assets/' + n); head.push([n, off, b.length]); parts.push(b); off += b.length; } const H = Buffer.from(JSON.stringify(head)), L = Buffer.alloc(4); L.writeUInt32LE(H.length); const z = Buffer.from(deflateSync(Buffer.concat([L, H, ...parts]), { level: 9, mem: 12 })).toString('base64');

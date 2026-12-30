@@ -1,0 +1,40 @@
+// One friend, as many fights as you like: who has picked, when to start, and what to do when the line drops.
+// Nothing here draws anything. It tells the page what happened through `ui`
+import { Line } from './link.js'; import { Duel } from './duel.js';
+
+const mid = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0, KINDS = ['volt', 'magma', 'vorathul', 'nyxara', 'zarkaan'], HEADS = ['anime', 'helm', 'lion'];
+export class Match {
+  // rules: a short tag of the engine. Two different engines can't share a fight
+  // ui: met(again), lost(), back(), left(), full(), old(), theirs(), go(o)
+  constructor(code, host, rules, ui) {
+    Object.assign(this, { code, host, rules, ui, up: false, via: '', met: false, mine: null, theirs: null, n: 0, duel: null, rtts: [], lostAt: 0, dead: false, wins: [0, 0] });
+    this.line = new Line(code, host, { up: (fresh, via) => this.rise(fresh, via), down: () => this.sink(), say: m => this.hear(m), bytes: b => this.bytes(b), busy: () => this.stop('full'), gone: () => { if (this.met || !host) this.stop('left'); } });
+    this.beat = setInterval(() => this.ping(), 400);
+  }
+  rise(fresh, via) {
+    if (this.dead) return; this.up = true; this.via = via; this.lostAt = 0; this.rtts = []; this.duel?.reach(via === 'board');
+    if (!fresh) return this.ui.back(); const again = this.met; this.met = true; this.theirs = null; this.duel = null; // their page is new, so it knows nothing about a fight we may have been in
+    this.line.say({ t: 'hi', v: this.rules }); if (this.mine) this.line.say({ t: 'ready', ...this.mine }); this.ui.met(again);
+  }
+  sink() { this.up = false; this.lostAt = performance.now(); if (!this.dead) this.ui.lost(); }
+  stop(why) { if (this.dead) return; this.close(); this.ui[why](); }
+  close() { if (this.dead) return; this.dead = true; this.duel = null; clearInterval(this.beat); this.line.close(); }
+
+  ready(k, h) { this.mine = { k, h }; this.line.say({ t: 'ready', k, h }); this.start(); }
+  unready() { this.mine = null; this.line.say({ t: 'pick' }); }
+  // the one who sent the link starts the fight once both have picked
+  start() {
+    if (!this.host || !this.up || !this.mine || !this.theirs) return; const r = mid(this.rtts), delay = this.via === 'board' ? 5 : r < 90 ? 2 : r < 160 ? 3 : 4, o = { t: 'go', n: this.n % 250 + 1, seed: Math.random() * 1e9 | 0, delay, a: this.mine, b: this.theirs }; this.line.say(o); this.begin(o);
+  }
+  begin(o) { this.n = o.n; this.delay = o.delay; this.mine = this.theirs = null; this.duel = null; this.ui.go({ seed: o.seed, flip: this.host ? 0 : 1, me: this.host ? o.a : o.b, foe: this.host ? o.b : o.a }); }
+  fight(sim) { return this.duel = new Duel({ sim, me: this.host ? 0 : 1, n: this.n, delay: this.delay, far: this.via === 'board', send: b => this.line.send(b), say: m => this.line.say(m) }); }
+
+  hear(m) {
+    if (this.dead || !m || typeof m !== 'object') return; const pick = p => p && KINDS.includes(p.k) ? { k: p.k, h: HEADS.includes(p.h) ? p.h : 'anime' } : null, D = this.duel;
+    if (m.t === 'hi') { if (m.v !== this.rules) this.stop('old'); } else if (m.t === 'ready') { this.theirs = pick(m); this.ui.theirs(); this.start(); } else if (m.t === 'pick') { this.theirs = null; this.ui.theirs(); } else if (m.t === 'bye') this.stop('left');
+    else if (m.t === 'go' && !this.host) { const a = pick(m.a), b = pick(m.b); if (a && b) this.begin({ n: m.n & 255, seed: m.seed | 0, delay: Math.max(1, Math.min(8, m.delay | 0)), a, b }); } else if (D && m.n === D.n) { if (m.t === 'sum') D.sum(m); else if (m.t === 'state') D.take(m); }
+  }
+  // how far away they are, measured while nobody is fighting
+  ping() { if (!this.up || this.duel) return; const b = new Uint8Array(5); b[0] = 2; new DataView(b.buffer).setUint32(1, performance.now() >>> 0); this.line.send(b); }
+  bytes(b) { if (this.dead) return; if (b[0] === 1) this.duel?.hear(b); else if (b[0] === 2 && b.length === 5) { const r = b.slice(); r[0] = 3; this.line.send(r); } else if (b[0] === 3 && b.length === 5) { const r = (performance.now() >>> 0) - new DataView(b.buffer, b.byteOffset, 5).getUint32(1); if (r >= 0 && r < 5000) { this.rtts.push(r); if (this.rtts.length > 9) this.rtts.shift(); } } }
+}

@@ -12,9 +12,10 @@ export const NET = {
   // public message boards. Any one of them working is enough
   nostr: ['wss://relay.primal.net', 'wss://relay.nostr.net', 'wss://relay.snort.social', 'wss://nostr.data.haus', 'wss://relay.ditto.pub', 'wss://soloco.nl', 'wss://no.str.cr'],
   mqtt: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'],
-  give: 13000, // how long to try for a direct line before going through the boards
+  give: 9000, // how long to try for a direct line before going through the boards
   direct: true,
 };
+Object.assign(NET, globalThis.FP_NET); // the tests point it at their own boards
 
 const enc = new TextEncoder(), dec = new TextDecoder(), utf8 = s => enc.encode(s), hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join(''), sleep = ms => new Promise(r => setTimeout(r, ms));
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(s))), rid = n => hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -94,7 +95,7 @@ export class Line {
   async knock() { const mine = ++this.loop; this.n = rid(4); let wait = 1300; while (mine === this.loop && !this.up && !this.dead) { if (document.visibilityState === 'visible') this.hello(); await sleep(wait); wait = Math.min(wait * 1.35, 7000); } }
 
   peer() {
-    this.drop(); const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: NET.stun }, ...NET.relay], bundlePolicy: 'max-bundle' }), talk = pc.createDataChannel('talk', { negotiated: true, id: 0 }), fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }), mine = () => this.pc === pc && !this.dead; talk.binaryType = fast.binaryType = 'arraybuffer';
+    this.drop(); const pc = this.pc = new RTCPeerConnection({ iceServers: [...NET.stun.length ? [{ urls: NET.stun }] : [], ...NET.relay], bundlePolicy: 'max-bundle' }), talk = pc.createDataChannel('talk', { negotiated: true, id: 0 }), fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }), mine = () => this.pc === pc && !this.dead; talk.binaryType = fast.binaryType = 'arraybuffer';
     Object.assign(this, { talk, fast, offer: null, answered: false, queue: [], started: performance.now() }); let open = 0; talk.onopen = fast.onopen = () => { if (++open === 2 && mine()) this.rise('direct'); }; talk.onclose = fast.onclose = () => { if (mine()) this.fall(); };
     talk.onmessage = e => { if (mine()) { this.heard = performance.now(); try { this.wire(JSON.parse(e.data)); } catch { /* garbled */ } } }; fast.onmessage = e => { if (mine()) { this.heard = performance.now(); this.data(new Uint8Array(e.data)); } };
     pc.onicecandidate = e => { if (mine() && e.candidate) { this.queue.push(e.candidate.toJSON()); this.flush(); } }; pc.onconnectionstatechange = pc.oniceconnectionstatechange = () => { if (mine() && (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed')) this.fall(); }; return pc;
@@ -103,7 +104,8 @@ export class Line {
   flush() { if (this.ft) return; this.ft = setTimeout(() => { this.ft = 0; if (this.pc && this.queue.length && (this.offer || this.answered)) this.post({ t: 'ice', n: this.n, c: this.queue.splice(0) }); }, 200); }
   ice(l) { for (const c of l) if (this.pc?.remoteDescription) this.pc.addIceCandidate(c).catch(() => {}); else this.early.push(c); }
   async gathered(pc) { const until = performance.now() + 1200; while (pc.iceGatheringState !== 'complete' && performance.now() < until) await sleep(50); }
-  direct() { return NET.direct && !!window.RTCPeerConnection; }
+  // some browsers have direct lines switched off, and a few only admit it when you try
+  direct() { if (NET.direct && window.RTCPeerConnection && this.able === undefined) try { new RTCPeerConnection().close(); this.able = true; } catch { this.able = false; } return NET.direct && !!this.able; }
 
   // notes left on the boards
   async note(m) {
@@ -126,7 +128,7 @@ export class Line {
   rise(via) { this.up = true; this.via = via; this.tries = 0; this.loop++; this.asking = 0; this.heard = performance.now(); this.wrap({ t: 'hi', s: this.sid, a: this.got }); }
   fall(quiet) { const was = this.up; this.up = false; this.via = ''; this.drop(); this.early = []; if (this.dead) return; if (was) { this.on.down?.(); if (!quiet) this.room?.fresh(); } else this.tries++; if (!this.host) { if (!was && this.tries >= 1 && this.room?.quick) return this.board(); setTimeout(() => { if (!this.up && !this.pc && !this.dead) this.knock(); }, was ? 200 : 1200); } else if (!quiet) setTimeout(() => { if (!this.up && !this.pc) this.post({ t: 'here' }); }, 300); }
   tick() {
-    if (this.dead) return; const t = performance.now(); if (this.up) { const q = t - this.heard; if (q > (this.via === 'board' ? 14000 : 9000)) return this.fall(); if (q > 2000 && t - (this.pt || 0) > 1000) { this.pt = t; this.wrap({ t: 'ping' }); } this.push(); return; }
+    if (this.dead) return; const t = performance.now(); if (this.up) { const q = t - this.heard; if (q > (this.via === 'board' ? 14000 : 5000)) return this.fall(); if (q > 2000 && t - (this.pt || 0) > 1000) { this.pt = t; this.wrap({ t: 'ping' }); } this.push(); return; }
     if (this.pc && t - this.started > NET.give) { if (this.host) { if (t - this.started > NET.give + 9000) this.fall(); } else this.fall(); } if (this.asking && t - this.asking > 2500) { this.asking = t; this.post({ t: 'board', n: this.n }); if (++this.asks > 6) { this.asks = 0; this.asking = 0; this.knock(); } } else if (!this.asking) this.asks = 0;
   }
 

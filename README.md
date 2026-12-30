@@ -6,6 +6,12 @@ A 3D anime fighting game that runs in any web browser: phone, tablet, computer, 
 
 One hit can send the other fighter into the sky, into space, out to sea or through the canyon. Five fighters, each with a home ground, a special power and a finishing move with its own cutscene.
 
+## Play a friend
+
+Press **Play a friend** and send them the link. They open it on any phone, tablet or computer, you each pick a fighter, and the fight starts when you're both ready. They can also scan the code on your screen or type it in.
+
+Both phones run the whole fight and only send each other which buttons are down, so your own moves never wait for the network. They find each other through public message boards, with everything locked by the code in the link, then talk directly. Some mobile networks don't allow that, and then the buttons go through the boards instead, which feels slower.
+
 ## Full screen
 
 - **Android and computers:** press **Full screen** on the first screen, or in the pause menu.
@@ -35,6 +41,7 @@ A charged hit breaks a block. Any controller can be set up from the Controls scr
 | `index.html`, `game.js`, `data.bin`, `art/`, icons, `manifest.json`, `sw.js` | The finished game, as the web page serves it. These are built from `source/`, so change that instead |
 | `source/rust/sim.rs` | The fight itself, in Rust: movement, hits, blocks, powers, the computer's fighters |
 | `source/src/` | Everything you see and hear, in JavaScript with Three.js |
+| `source/src/link.js`, `duel.js`, `online.js` | Playing a friend: finding each other, keeping both phones in the same fight, who's ready |
 | `source/tools/` | Python scripts that made the ground, rocks, fighters and textures |
 | `source/test/` | Checks for the fight and the page |
 
