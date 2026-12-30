@@ -1,0 +1,24 @@
+// How sharp the picture is, decided by how the phone is coping. It looks at how many pictures really arrive in a second, not at a wobble here and there.
+// When it's too few the picture gets smaller, but only for as long as that helps: if going down to less than half the dots changes nothing, the size was never the trouble,
+// so the sharp picture comes straight back and the extras go instead, one at a time. A sudden stumble gives way at once and is forgotten as quickly.
+export class Pace {
+  constructor({ tiers, touch, tier, k, lite = () => 0, extras = () => {} }) { Object.assign(this, { T: tiers, tier, k, lite, extras, up: touch ? 2 : 3, goal: 16.7, cool: 90, n: 0, sum: 0, good: 0, top: 1, raised: 0, from: null, steps: 0, hold: 0, crash: null, burnt: 0, lifts: 0, vain: 0 }); }
+  px(k = this.k, t = this.tier) { return (this.T[t].max * k) ** 2; }
+  // one picture took this long. Says whether the size has changed
+  tick(ms) {
+    if (ms > 1500) { this.n = this.sum = 0; return false; } if (this.cool > 0) { this.cool -= Math.max(1, ms / 16.7); this.n = this.sum = 0; return false; } this.n++; this.sum += ms; if (this.n < 50 && (this.sum < 900 || this.n < 4)) return false;
+    const m = this.sum / this.n, k0 = this.k, t0 = this.tier, L = this.lite(); this.n = this.sum = 0; const set = (k, t) => { this.k = k; this.tier = t; };
+    if (m > this.goal * 1.17) {
+      this.good = 0; const low = !this.tier && this.k < .60; if (this.raised) { this.top = this.k - .05; this.raised = 0; }
+      if (m > 70) { if (!low && this.burnt < 2) this.crash = [this.k, this.tier]; if (low && L < 3) { this.extras(L + 1); this.cool = 20; } set(low ? .50 : .58, 0); this.from = null; this.hold = 0; }
+      else if (this.hold > 0 && !(m > this.goal * 2.2 && this.goal < 20)) { this.hold--; if (L < 3 && m > this.goal * 1.25) { this.extras(L + 1); this.cool = 20; } else if (this.goal < 20 && m > 30 && m < 36) { if (!this.probe) { this.probe = [this.k, this.tier]; set(.55, 0); this.hold += 2; } else { this.goal = 33.4; set(...this.probe); this.probe = null; } } } // stuck at half speed: one look at the very smallest. If even that's no faster the screen itself is running slow (battery saver), and the sharp picture stays
+      else {
+        if (!this.from) { this.from = [this.k, this.tier, m]; this.steps = 0; } else if (this.steps >= 2 && this.px() < this.px(this.from[0], this.from[1]) * .42) { if (this.from[2] / m < 1.10) { const [a, b] = this.from; set(a, b); this.from = null; this.hold = 14 * 3 ** this.vain++; if (L < 3) this.extras(L + 1); this.cool = 14; return true; } this.from = [this.k, this.tier, m]; this.steps = 0; }
+        this.steps++; const k = this.k - (m > 40 ? .16 : m > 24 ? .10 : .07); if (k < .52) { if (this.tier > 0) set(.74, this.tier - 1); else { set(.50, 0); if (low && L < 3) { this.extras(L + 1); this.cool = 20; } } } else this.k = k; }
+    } else {
+      if (this.probe) { this.probe = null; this.hold = 0; this.top = 1; } if (this.hold > 0) this.hold--; if (this.crash) { if (++this.good > 2) { set(Math.max(.58, this.crash[0] - .1), this.crash[1]); this.crash = null; this.burnt++; this.raised = 1; this.good = 0; this.from = null; } }   // a passing stumble: straight back to nearly where it was
+      else { this.from = null; this.good++; if (this.raised && this.good > 3) this.raised = 0; if (L && this.good > 5 && this.lifts < 3) { this.extras(L - 1); this.lifts++; this.good = 0; this.raised = 1; } else if (this.good > 4) { if (this.k < this.top - .03) this.k = Math.min(1, this.k + .06); else if (this.tier < this.up && this.top >= 1) set(.78, this.tier + 1); if (this.k !== k0 || this.tier !== t0) { this.raised = 1; this.good = 0; } } }
+    }
+    if (this.k === k0 && this.tier === t0) return false; this.cool = Math.max(this.cool, 14); return true;
+  }
+}

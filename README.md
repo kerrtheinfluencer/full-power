@@ -35,7 +35,9 @@ Once it has loaded, the game also opens without a connection.
 - **Dash** flies straight at them and stops an arm's length away, so the next hit lands. Up close it slips round behind them, past a block. Push away or sideways and it's a dodge. Keep it held to fly fast.
 - **Hit** punches the moment you press it. Keep it held and the punch turns into a wind up, which breaks a block.
 - **The hit that sends them flying slows time down.** For most of a second you choose where they go: swipe any way with either thumb, push the stick, or press Up or Down. Leave it level and they fly straight, through whatever stands in the way. If the arrow has the name of a place over it, the hit will carry the fight there.
-- Then it's up to you. **Dash** chases them. **Blast** shoots them out of the air. **Hit** gathers power where you stand. Or leave them to it.
+- Then it's up to you. **Dash** goes after them. Once you're beside them time all but stops, and you have two seconds to press **Hit**. The longer you hold off the harder it lands, but they get one chance to slip away. **Blast** shoots them out of the air. **Hit** gathers power where you stand. Or leave them to it.
+- If somebody comes after you, press **Guard** once, just before they swing, to slip away.
+- Whoever is flying smashes through what they meet, or slams into it and bounces off toward the next thing.
 - In the middle of a combo, **Up** ends it by kicking them into the air and **Down** by slamming them.
 - A button pressed a moment too early is remembered and happens as soon as it can.
 - Any controller can be set up from the Controls screen.
