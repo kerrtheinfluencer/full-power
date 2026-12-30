@@ -32,7 +32,11 @@ Once it has loaded, the game also opens without a connection.
 | Fly up | Up | Space or E | Right stick up |
 | Drop | Down | Q or F | Right stick down |
 
-A charged hit breaks a block. Any controller can be set up from the Controls screen.
+- **Dash** flies straight at them and stops an arm's length away, so the next hit lands. Up close it slips round behind them, past a block. Push away or sideways and it's a dodge. Keep it held to fly fast.
+- **Hit** punches the moment you press it. Keep it held and the punch turns into a wind up, which breaks a block.
+- After a big hit, **Hit** or **Dash** chases them through the air.
+- A button pressed a moment too early is remembered and happens as soon as it can.
+- Any controller can be set up from the Controls screen.
 
 ## What's here
 

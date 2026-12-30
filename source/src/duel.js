@@ -6,7 +6,7 @@ import { EV } from './sim.js';
 
 const RING = 512, M = RING - 1, SLOT = 63, TICK = 1000 / 60;
 // what my own fighter does shows at once. Anything that depends on both players waits until it is certain, so a blow never lands and then un-lands
-const NOW = new Set([EV.SWING, EV.DASH, EV.RUSH, EV.BOLT, EV.LEVEL, EV.VANISH]);
+const NOW = new Set([EV.SWING, EV.DASH, EV.RUSH, EV.BOLT, EV.LEVEL, EV.VANISH, EV.NO]);
 const CHECK = 90; // compare notes this often, in steps
 
 export class Duel {
