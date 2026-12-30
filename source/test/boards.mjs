@@ -2,11 +2,11 @@
 import { WebSocketServer } from 'ws'; import { schnorr } from '@noble/secp256k1'; import { createHash } from 'crypto';
 const un = h => Uint8Array.from(h.match(/../g) || [], x => parseInt(x, 16));
 export function boards({ nostr = 9101, mqtt = 9102, lag = 0, lose = 0 } = {}) {
-  const log = { notes: 0, bad: [], raw: 0, conns: 0, bytes: 0 }, late = f => lag ? setTimeout(f, lag * (.7 + Math.random() * .6)) : f(); let shut = false;
+  const past = [], log = { notes: 0, old: 0, bad: [], raw: 0, conns: 0, bytes: 0 }, late = f => lag ? setTimeout(f, lag * (.7 + Math.random() * .6)) : f(); let shut = false;
   const N = new WebSocketServer({ port: nostr }); N.on('connection', ws => {
     if (shut) return ws.close(); log.conns++; const subs = new Map(); ws.subs = subs; ws.on('message', async d => {
-      let m; try { m = JSON.parse(d); } catch { log.bad.push('not json'); return; } if (m[0] === 'REQ') { subs.set(m[1], m[2]); ws.send(JSON.stringify(['EOSE', m[1]])); return; } if (m[0] !== 'EVENT') return; const e = m[1], id = createHash('sha256').update(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content])).digest('hex'); let why = '';
-      if (id !== e.id) why = 'wrong id'; else if (!await schnorr.verifyAsync(un(e.sig), un(e.id), un(e.pubkey))) why = 'bad signature'; else if (e.kind < 20000 || e.kind > 29999) why = 'would be stored'; else if (Math.abs(e.created_at - Date.now() / 1000) > 60) why = 'wrong time'; ws.send(JSON.stringify(['OK', e.id, !why, why])); if (why) { log.bad.push(why); return; } log.notes++; log.bytes += d.length;
+      let m; try { m = JSON.parse(d); } catch { log.bad.push('not json'); return; } if (m[0] === 'REQ') { subs.set(m[1], m[2]); const f = m[2]; for (const e of [...past].reverse()) if (Date.now() - e.when < 300000 && f.kinds.includes(e.kind) && e.tags.some(t => t[0] === 'x' && f['#x'].includes(t[1]))) { const { when, ...q } = e; void when; ws.send(JSON.stringify(['EVENT', m[1], q])); log.old++; } ws.send(JSON.stringify(['EOSE', m[1]])); return; } if (m[0] !== 'EVENT') return; const e = m[1], id = createHash('sha256').update(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content])).digest('hex'); let why = '';
+      if (id !== e.id) why = 'wrong id'; else if (!await schnorr.verifyAsync(un(e.sig), un(e.id), un(e.pubkey))) why = 'bad signature'; else if (e.kind < 20000 || e.kind > 29999) why = 'would be stored'; else if (Math.abs(e.created_at - Date.now() / 1000) > 60) why = 'wrong time'; ws.send(JSON.stringify(['OK', e.id, !why, why])); if (why) { log.bad.push(why); return; } log.notes++; log.bytes += d.length; past.push({ ...e, when: Date.now() }); if (past.length > 500) past.shift();
       late(() => { for (const c of N.clients) if (c.readyState === 1) for (const [s, f] of c.subs) if (f.kinds.includes(e.kind) && e.tags.some(t => t[0] === 'x' && f['#x'].includes(t[1]))) c.send(JSON.stringify(['EVENT', s, e])); });
     });
   });

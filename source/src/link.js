@@ -23,6 +23,8 @@ const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf8
 const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => ABC[b % 31]).join('');
 export const tidy = s => { const t = String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); return t.length === 8 && [...t].every(c => ABC.includes(c)) ? t : ''; };
 export const pretty = c => c.slice(0, 4) + '-' + c.slice(4);
+// The boards turn away notes that look old, and computers with a slow clock write notes that look old. The page's own server knows the time
+let skew = 0, asked = null; const clock = () => asked ??= (async () => { try { const a = Date.now(), r = await fetch('manifest.json', { method: 'HEAD', cache: 'no-store' }), d = Date.parse(r.headers.get('date')); if (d && Math.abs(d - a) > 5000) skew = d - a; } catch { /* the phone's own clock will do */ } })();
 export const canLink = () => !!(window.WebSocket && window.crypto?.subtle);
 
 // a socket that keeps itself connected
@@ -42,7 +44,7 @@ function socket(url, protocol, onOpen, onData) {
 function nostr(mine, theirs, onNote, onReady) {
   const { secretKey, publicKey } = schnorr.keygen(), who = hex(publicKey), kind = t => 20000 + parseInt(t.slice(0, 6), 16) % 10000, ask = JSON.stringify(['REQ', rid(6), { kinds: [kind(mine)], '#x': [mine] }]);
   const list = NET.nostr.map(url => socket(url, null, ws => { ws.send(ask); onReady(); }, d => { try { const m = JSON.parse(d); if (m[0] === 'EVENT') onNote(m[2].content); } catch { /* not for us */ } })), beat = setInterval(() => list.forEach(s => s.send(ask)), 50000);
-  return { list, async post(content) { const at = Math.floor(Date.now() / 1000), tags = [['x', theirs]], k = kind(theirs), id = await sha(JSON.stringify([0, who, at, k, tags, content])), sig = hex(await schnorr.signAsync(id, secretKey)), note = JSON.stringify(['EVENT', { id: hex(id), pubkey: who, created_at: at, kind: k, tags, content, sig }]); list.forEach(s => s.send(note)); }, stop() { clearInterval(beat); list.forEach(s => s.stop()); } };
+  return { list, async post(content) { const at = Math.floor((Date.now() + skew) / 1000), tags = [['x', theirs]], k = kind(theirs), id = await sha(JSON.stringify([0, who, at, k, tags, content])), sig = hex(await schnorr.signAsync(id, secretKey)), note = JSON.stringify(['EVENT', { id: hex(id), pubkey: who, created_at: at, kind: k, tags, content, sig }]); list.forEach(s => s.send(note)); }, stop() { clearInterval(beat); list.forEach(s => s.stop()); } };
 }
 
 // ---- board kind two: an MQTT broker. Quick enough to carry a fight when it has to
@@ -77,21 +79,21 @@ async function boards(code, host, { note, raw, ready }) {
   // the same note arrives from several boards; remember which boards they can be heard on
   const onNote = async (s, q) => { if (typeof s !== 'string' || s.length > 60000) return; const first = once(s.slice(0, 44)); if (!first && !q) return; try { const r = Uint8Array.from(atob(s), c => c.charCodeAt(0)), b = await open(r); if (q) q.heard = performance.now(); if (first) note(JSON.parse(dec.decode(b))); } catch { /* not ours */ } };
   const onRaw = async (r, q) => { if (r.length > 4000) return; try { const b = await open(r); q.heard = performance.now(); if (once(hex(r.subarray(0, 12)))) raw(b); } catch { /* not ours */ } };
-  const N = nostr(mine, theirs, onNote, ready), Q = mqtt(mine, theirs, onNote, onRaw, ready);
-  return { async post(m) { const r = await lock(utf8(JSON.stringify(m))); let s = ''; for (const c of r) s += String.fromCharCode(c); const t = btoa(s); await Promise.all([N.post(t), Q.post(t)]); }, async raw(b) { Q.raw(await lock(b)); }, get quick() { return Q.list.some(q => q.ready); }, fresh() { N.list.forEach(s => s.fresh()); Q.list.forEach(q => { q.ready = false; q.s.fresh(); }); }, stop() { N.stop(); Q.stop(); } };
+  await Promise.race([clock(), sleep(1500)]); const N = nostr(mine, theirs, onNote, ready), Q = mqtt(mine, theirs, onNote, onRaw, ready);
+  return { async post(m) { const r = await lock(utf8(JSON.stringify(m))); let s = ''; for (const c of r) s += String.fromCharCode(c); const t = btoa(s), now = performance.now(); await Promise.all([m.t === 'w' && Q.list.some(q => q.ready && now - q.heard < 12000) ? 0 : N.post(t), Q.post(t)]); }, async raw(b) { Q.raw(await lock(b)); }, get quick() { return Q.list.some(q => q.ready); }, fresh() { N.list.forEach(s => s.fresh()); Q.list.forEach(q => { q.ready = false; q.s.fresh(); }); }, stop() { N.stop(); Q.stop(); } };
 }
 
 const ME = (() => { try { return sessionStorage['fp.me'] || (sessionStorage['fp.me'] = rid(8)); } catch { return rid(8); } })();
 // The line itself. on: { up(fresh, via), down(), say(note), bytes(data), busy() }
 //   say(note) always gets there, in order, even across a dropped connection. send(bytes) is quick and may lose some
 export class Line {
-  constructor(code, host, on) { Object.assign(this, { code, host, on, up: false, via: '', pc: null, n: '', guest: '', loop: 0, tries: 0, dead: false, offer: null, answered: false, queue: [], early: [], heard: 0, sid: rid(6), them: '', out: 0, got: 0, box: [], hold: new Map(), since: performance.now() }); this.timers = [setInterval(() => this.tick(), 500)]; this.woke = () => { if (document.visibilityState === 'visible' && !this.up && !this.dead) { this.room?.fresh(); if (!host) this.knock(); } }; document.addEventListener('visibilitychange', this.woke); this.net = () => { if (!this.dead && !this.up) this.room?.fresh(); }; addEventListener('online', this.net); this.begin(); }
+  constructor(code, host, on) { Object.assign(this, { code, host, on, up: false, via: '', pc: null, n: '', guest: '', loop: 0, tries: 0, dead: false, offer: null, answered: false, queue: [], early: [], heard: 0, sid: rid(6), them: '', out: 0, got: 0, box: [], hold: new Map(), last: new Map(), since: performance.now() }); this.timers = [setInterval(() => this.tick(), 500)]; this.woke = () => { if (document.visibilityState === 'visible' && !this.up && !this.dead) { this.room?.fresh(); if (!host) this.knock(); } }; document.addEventListener('visibilitychange', this.woke); this.net = () => { if (!this.dead && !this.up) this.room?.fresh(); }; addEventListener('online', this.net); this.begin(); }
   async begin() {
     this.room = await boards(this.code, this.host, { note: m => this.note(m), raw: b => { if (this.up && this.via === 'board') { this.heard = performance.now(); this.data(b); } }, ready: () => { clearTimeout(this.rt); this.rt = setTimeout(() => { if (!this.up && !this.pc) this.host ? this.post({ t: 'here' }) : this.hello(); }, this.said ? 700 : 30); this.said = true; } });
     if (this.dead) return this.room.stop(); if (!this.host) this.knock();
   }
   post(m) { return this.room?.post(m).catch(() => {}); }
-  hello() { if (!this.up && !this.pc && !this.dead) this.post({ t: 'hello', g: ME, n: this.n }); }
+  hello() { if (!this.up && !this.pc && !this.dead) this.post({ t: 'hello', g: ME, n: this.n, c: Date.now() }); }
   async knock() { const mine = ++this.loop; this.n = rid(4); let wait = 1300; while (mine === this.loop && !this.up && !this.dead) { if (document.visibilityState === 'visible') this.hello(); await sleep(wait); wait = Math.min(wait * 1.35, 7000); } }
 
   peer() {
@@ -103,7 +105,7 @@ export class Line {
   drop() { const pc = this.pc; this.pc = this.talk = this.fast = null; if (pc) try { pc.close(); } catch { /* gone */ } }
   flush() { if (this.ft) return; this.ft = setTimeout(() => { this.ft = 0; if (this.pc && this.queue.length && (this.offer || this.answered)) this.post({ t: 'ice', n: this.n, c: this.queue.splice(0) }); }, 200); }
   ice(l) { for (const c of l) if (this.pc?.remoteDescription) this.pc.addIceCandidate(c).catch(() => {}); else this.early.push(c); }
-  async gathered(pc) { const until = performance.now() + 1200; while (pc.iceGatheringState !== 'complete' && performance.now() < until) await sleep(50); }
+  async gathered(pc) { const until = performance.now() + 500; while (pc.iceGatheringState !== 'complete' && performance.now() < until) await sleep(50); }
   // some browsers have direct lines switched off, and a few only admit it when you try
   direct() { if (NET.direct && window.RTCPeerConnection && this.able === undefined) try { new RTCPeerConnection().close(); this.able = true; } catch { this.able = false; } return NET.direct && !!this.able; }
 
@@ -113,13 +115,14 @@ export class Line {
     if (m.t === 'w' && this.up && this.via === 'board') { this.heard = performance.now(); return this.wire(m.m); } if (m.t === 'gone') { if (this.host ? m.g === this.guest : true) this.on.gone?.(); return; }
     if (this.host) {
       if (m.t === 'hello') {
-        if (this.up && m.g !== this.guest) return this.post({ t: 'busy', g: m.g }); if (this.pc && m.n === this.n) { if (this.offer && !this.answered && performance.now() - this.offered > 2500) { this.offered = performance.now(); this.post(this.offer); } return; } if (this.pc && !this.up && m.g !== this.guest && performance.now() - this.started < 15000) return; if (this.up && m.n === this.n) return;
+        // some boards also hand out notes from a few minutes ago, newest first: never go back to an older one from the same phone
+        if (m.c < this.last.get(m.g)) return; this.last.set(m.g, m.c); if (this.up && m.g !== this.guest) return this.post({ t: 'busy', g: m.g, n: m.n }); if (this.pc && m.n === this.n) { if (this.offer && !this.answered && performance.now() - this.offered > 2500) { this.offered = performance.now(); this.post(this.offer); } return; } if (this.pc && !this.up && m.g !== this.guest && performance.now() - this.started < (this.answered ? 15000 : 4000)) return; if (this.up && m.n === this.n) return;
         if (this.up) this.fall(true); this.n = m.n; this.guest = m.g; if (!this.direct()) return this.post({ t: 'offer', n: m.n, g: m.g, none: 1 }); const pc = this.peer(); await pc.setLocalDescription(await pc.createOffer()); await this.gathered(pc); if (this.pc !== pc) return; this.queue = []; this.offer = { t: 'offer', n: m.n, g: m.g, sdp: pc.localDescription.sdp }; this.offered = performance.now(); this.post(this.offer);
       } else if (m.n !== this.n) return; else if (m.t === 'answer' && this.pc && !this.answered) { this.answered = true; await this.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => this.fall()); this.ice(this.early.splice(0)); this.flush(); }
       else if (m.t === 'ice') this.ice(m.c); else if (m.t === 'board') { this.drop(); this.post({ t: 'board', n: this.n }); if (!this.up) this.rise('board'); }
       return;
     }
-    if (m.t === 'here') { if (this.pc && !this.up && performance.now() - this.started > 3000) { this.drop(); this.knock(); } else this.hello(); return; } if (m.t === 'busy') { if (m.g === ME && !this.up) this.on.busy?.(); return; } if (m.n !== this.n) return; if (m.t === 'ice') return this.ice(m.c); if (m.t === 'board') { if (!this.up) { this.drop(); this.rise('board'); } return; } if (m.t !== 'offer' || this.pc || this.up || m.g !== ME) return;
+    if (m.t === 'here') { if (this.pc && !this.up && performance.now() - this.started > 3000) { this.drop(); this.knock(); } else this.hello(); return; } if (m.t === 'busy') { if (m.g === ME && m.n === this.n && !this.up) this.on.busy?.(); return; } if (m.n !== this.n) return; if (m.t === 'ice') return this.ice(m.c); if (m.t === 'board') { if (!this.up) { this.drop(); this.rise('board'); } return; } if (m.t !== 'offer' || this.pc || this.up || m.g !== ME) return;
     if (m.none || !this.direct()) return this.board(); const pc = this.peer(), n = this.n; try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); this.ice(this.early.splice(0)); await pc.setLocalDescription(await pc.createAnswer()); } catch { return this.fall(); } await this.gathered(pc); if (this.pc !== pc) return; this.queue = []; this.answered = true; const a = { t: 'answer', n, sdp: pc.localDescription.sdp }; this.post(a); setTimeout(() => { if (this.pc === pc && !this.up) this.post(a); }, 3500);
   }
   // no direct line: ask to carry on through the boards
