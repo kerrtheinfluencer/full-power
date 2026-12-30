@@ -4,7 +4,7 @@ A 3D anime fighting game that runs in any web browser: phone, tablet, computer, 
 
 **Play it: https://kerrtheinfluencer.github.io/full-power/**
 
-One hit can send the other fighter into the sky, into space, out to sea or straight through the canyon's towers and walls, and you choose which. What breaks stays broken: craters and trenches are there for the rest of the fight, water from the lake runs into them, and the sand keeps every footprint. Five fighters, each with a home ground, a special power and a finishing move with its own cutscene.
+One hit can send the other fighter into the sky, into space, out to sea or through the canyon, and you choose which. Five fighters, each with a home ground, a special power and a finishing move with its own cutscene.
 
 ## Play a friend
 
@@ -34,18 +34,11 @@ Once it has loaded, the game also opens without a connection.
 
 - **Dash** flies straight at them and stops an arm's length away, so the next hit lands. Up close it slips round behind them, past a block. Push away or sideways and it's a dodge. Keep it held to fly fast.
 - **Hit** punches the moment you press it. Keep it held and the punch turns into a wind up, which breaks a block.
-- **The hit that sends them flying slows time down.** For most of a second you choose where they go: swipe any way with either thumb, push the stick, or press Up or Down. Leave it level and they fly straight, through whatever stands in the way. If the arrow has the name of a place over it, the hit will carry the fight there.
+- **The hit that sends them flying slows time down.** For most of a second you choose where they go: swipe any way with either thumb, push the stick, or press Up or Down. Say nothing and they fly straight back. If the arrow has a name over it, the hit will carry the fight there.
 - Then it's up to you. **Dash** chases them. **Blast** shoots them out of the air. **Hit** gathers power where you stand. Or leave them to it.
 - In the middle of a combo, **Up** ends it by kicking them into the air and **Down** by slamming them.
 - A button pressed a moment too early is remembered and happens as soon as it can.
 - Any controller can be set up from the Controls screen.
-
-## The canyon
-
-- Every tower, arch and wall can be smashed through, and what comes down lies where it fell.
-- The ground is dug for real. The fight engine keeps the list of craters, trenches and gaps, so both phones in an online fight stand in the same hole.
-- The lake is a small water simulation. It runs downhill, fills holes, follows cracks and soaks into the sand.
-- Loose sand takes footprints, grooves and blast marks, and slumps when it's piled too steep.
 
 ## What's here
 
