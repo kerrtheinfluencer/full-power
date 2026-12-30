@@ -2,8 +2,47 @@
 
 A 3D anime fighting game that runs in any web browser: phone, tablet, computer, headset or console.
 
-Play it: https://kerrtheinfluencer.github.io/full-power/
+**Play it: https://kerrtheinfluencer.github.io/full-power/**
 
 One hit can send the other fighter into the sky, into space, out to sea or through the canyon. Five fighters, each with a home ground, a special power and a finishing move with its own cutscene.
 
-`index.html` is the whole game in one file.
+## Full screen
+
+- **Android and computers:** press **Full screen** on the first screen, or in the pause menu.
+- **iPhone and iPad:** open the page in Safari, tap **Share**, then **Add to Home Screen**. Open the game from there and it fills the screen. iPhones don't allow it any other way.
+
+Once it has loaded, the game also opens without a connection.
+
+## Controls
+
+| | Touch | Keyboard | Controller |
+|---|---|---|---|
+| Move | Left thumb | W A S D or arrows | Stick or D-pad |
+| Hit, hold to wind up | Hit | J | X or Square |
+| Blast, hold for a beam | Blast | K | Y or Triangle |
+| Dash | Dash | L or Shift | A or Cross |
+| Guard | Guard | I | B or Circle |
+| Finishing move, when the star is full | Star | O | LB or L1 |
+| Fly up | Up | Space or E | Right stick up |
+| Drop | Down | Q or F | Right stick down |
+
+A charged hit breaks a block. Any controller can be set up from the Controls screen.
+
+## What's here
+
+| | |
+|---|---|
+| `index.html`, `game.js`, `data.bin`, `art/`, icons, `manifest.json`, `sw.js` | The finished game, as the web page serves it. These are built from `source/`, so change that instead |
+| `source/rust/sim.rs` | The fight itself, in Rust: movement, hits, blocks, powers, the computer's fighters |
+| `source/src/` | Everything you see and hear, in JavaScript with Three.js |
+| `source/tools/` | Python scripts that made the ground, rocks, fighters and textures |
+| `source/test/` | Checks for the fight and the page |
+
+To build it: install [Node](https://nodejs.org), then in `source/` run `npm install` and `npm run build`. Changing the Rust needs Rust with the `wasm32-unknown-unknown` target, then `npm run engine` before the build.
+
+## Credits
+
+- [three.js](https://threejs.org), [fflate](https://github.com/101arrowz/fflate), [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) and [lean-qr](https://github.com/davidje13/lean-qr) (MIT licence)
+- Fonts: Dela Gothic One and Barlow Condensed (SIL Open Font License 1.1)
+- Human body shapes start from the public-domain [MakeHuman](http://www.makehumancommunity.org) base mesh
+- Coastlines seen from space: [Natural Earth](https://www.naturalearthdata.com) (public domain)

@@ -1,0 +1,21 @@
+{
+  "name": "full-power",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "engine": "sh tools/rust.sh",
+    "build": "node site.mjs ..",
+    "one-file": "node release.mjs",
+    "test": "node test/plain.mjs && node test/kinds.mjs 60 && node test/trips.mjs && node test/move.mjs && node test/duel2.mjs 4"
+  },
+  "dependencies": {
+    "@noble/secp256k1": "^3.3.0",
+    "binaryen": "^134.0.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "lean-qr": "^2.7.4",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "private": true
+}
