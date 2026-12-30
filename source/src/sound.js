@@ -1,7 +1,20 @@
-// Every sound is made here, live: no recordings.
-const R = () => Math.random() * 2 - 1, U = (a, b) => a + Math.random() * (b - a);
+// The sound. Every effect is cut out of real recordings by tools/sounds.py, and the music is a real orchestra, put together one note
+// at a time by tools/music.py. Each arrives as one small file. Here they're played: placed left and right, echoing where there are
+// walls to echo from, the big ones pushing everything else down for a moment
+import MAP from '../assets/sounds.json' with { type: 'json' }; import SCORE from '../assets/music.json' with { type: 'json' }; import { EV } from './sim.js';
+const OUT = 1, MUS = .24; // how hard the whole thing is driven, and how far the music sits under a fight. On the menus it has the room to itself
+const U = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), any = (n, k) => n + (Math.random() * k | 0);
+const BAR = 240 / 146, ROUND = ['one', 'two', 'three', 'two'], LATE = ['four', 'three'];
+// how much each place answers back, and how long it takes: land, sea, sky, space, lake
+const PLACE = [{ echo: 1, d: 1 }, { echo: .22, d: 1.2 }, { echo: .16, d: 1.5 }, { echo: .55, d: 1.9 }, { echo: .75, d: .8 }];
+// a touch of what each of them is made of in every punch: sparks, embers, the void, water, crystal. And how big they are
+const SKIN = [k => any('zap', 2), k => 'ember', k => 'gulp', k => 'spray', k => 'chip'], BULK = [1, .87, 1.02, 1.08, .91];
 export class Snd {
-  constructor(ctx) { this.vol = 1; this.music = 1; this.still = this.tries = this.fresh = 0; this.asked = this.tapped = this.made = -1e9; this.away = false; if (ctx) this.wire(ctx); }
+  constructor() { this.vol = 1; this.music = 1; this.still = this.tries = this.fresh = 0; this.asked = this.tapped = this.made = -1e9; this.away = false; this.bank = this.tape = this.on = null; this.at = {}; this.said = [0, 0]; this.live = []; this.pl = 0; this.scene = null; }
+  // decoding needs no permission, so it's done while the game loads. The music can turn up a moment later
+  async read(bytes, click) { const K = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!K || !bytes) return null; const raw = bytes.slice().buffer, c = new K(1, 64, 44100), buf = await new Promise((ok, no) => { const p = c.decodeAudioData(raw, ok, no); p?.then?.(ok, no); }); const d = buf.getChannelData(0), n = Math.min(d.length, buf.sampleRate * .3 | 0); let k = 0; for (let i = 1; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[k])) k = i; return { buf, t0: k / buf.sampleRate - click }; }
+  async load(bytes) { const r = await this.read(bytes, MAP.click); if (!r) return; this.t0 = r.t0; this.bank = r.buf; if (this.c) this.loops(); }
+  async tune(bytes) { const r = await this.read(bytes, SCORE.click); if (!r) return; this.m0 = r.t0; this.tape = r.buf; }
 
   // ------------------------------------------------ keeping the sound alive
   // An iPhone can take the sound away from a page at any moment: a call, an alarm, Siri, another app, the screen locking. It
@@ -10,7 +23,7 @@ export class Snd {
   start() { if (this.c) return this.wake(true); this.open(); }
   open() {
     const K = window.AudioContext || window.webkitAudioContext; if (!K) return; this.loud(); let c; try { c = new K({ latencyHint: 'interactive' }); } catch { return; /* no sound on this device */ }
-    this.wire(c); this.nt = c.currentTime + .08; this.still = this.tries = 0; this.last = -1; c.onstatechange = () => { if (c === this.c && c.state !== 'running') setTimeout(() => this.wake(false), 250); };
+    this.wire(c); this.on = null; this.nt = c.currentTime + .08; this.still = this.tries = 0; this.last = -1; c.onstatechange = () => { if (c === this.c && c.state !== 'running') setTimeout(() => this.wake(false), 250); };
     if (this.eye) return; this.eye = setInterval(() => this.look(), 500); for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => this.wake(true), { capture: true, passive: true });
   }
   // web games are silent on a phone that's on silent unless they say they're playing something. With our own sound and music both off, leave other apps' music alone
@@ -26,54 +39,89 @@ export class Snd {
   // off to another app, and back
   rest() { this.away = true; try { this.c?.suspend()?.catch?.(() => {}); } catch { /* fine */ } }
   back() { if (!this.away) return; this.away = false; this.still = 2; this.asked = -1e9; this.last = -1; this.wake(false); }
+  // ------------------------------------------------ the desk
   wire(c) {
-    this.c = c; const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }; const cp = c.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 12; cp.ratio.value = 7; cp.attack.value = .003; cp.release.value = .18; const lm = c.createDynamicsCompressor(); lm.threshold.value = -5; lm.knee.value = 0; lm.ratio.value = 20; lm.attack.value = .001; lm.release.value = .09; cp.connect(lm); lm.connect(c.destination); this.end = lm; this.out = g(this.vol * .72, cp); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.connect(this.out); this.fx = g(1, this.lp); this.mus = g(.24 * this.music, this.lp); this.duck = g(1, this.mus);
-    const N = c.sampleRate * 2, b = this.noise = c.createBuffer(1, N, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < N; i++) d[i] = R(); const L = c.sampleRate * 2.2 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); let z = 0; for (let i = 0; i < L; i++) { const t = i / L; z += (R() - z) * (.55 - .45 * t); q[i] = z * (1 - t) ** 3.2; } } const cv = c.createConvolver(); cv.buffer = ir; cv.connect(this.lp); this.rev = g(.9, cv); const sh = this.dist = c.createWaveShaper(), cur = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; cur[i] = Math.tanh(x * 3.2); } sh.curve = cur; sh.connect(this.fx);
-    // sounds that never stop, only rise and fall
-    this.wind = this.loop('bandpass', 500, .8, 0); this.hum = c.createOscillator(); this.hum.type = 'sawtooth'; this.hum.frequency.value = 60; this.humF = c.createBiquadFilter(); this.humF.type = 'lowpass'; this.humF.frequency.value = 300; this.humG = g(0, this.dist); this.hum.connect(this.humF); this.humF.connect(this.humG); this.hum.start(); this.fire = this.loop('bandpass', 1400, .5, 0); this.ray = this.loop('bandpass', 900, .4, 0);
+    this.c = c; this.born = performance.now(); this.live = []; this.scene = null; const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }, f = (type, hz, q, to) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = hz; n.Q.value = q; n.connect(to); return n; }, comp = (th, kn, ra, at, re, to) => { const n = c.createDynamicsCompressor(); n.threshold.value = th; n.knee.value = kn; n.ratio.value = ra; n.attack.value = at; n.release.value = re; n.connect(to); return n; };
+    // last in line: a gentle hand on the level, then a hard stop. Nothing below 40 Hz gets this far, it only used up room
+    const lim = this.end = comp(-3, 0, 20, .001, .09, c.destination), glue = comp(-15, 10, 2.6, .010, .16, lim); this.out = g(OUT, f('highpass', 40, .6, glue)); this.lp = f('lowpass', 20000, .5, this.out);
+    this.fx = g(this.vol, this.lp); this.big = g(1, this.fx); this.small = g(1, this.fx); this.mus = g(0, this.out); this.duck = g(1, this.mus); if (this.seq) this.mus.gain.value = this.band();
+    // two walls, one each side, handing the sound back and forth and dulling it each time
+    const side = (t, hz, pan) => { const d = c.createDelay(1), l = f('lowpass', hz, .4, d), w = c.createGain(); let o = this.fx; if (c.createStereoPanner) { o = c.createStereoPanner(); o.pan.value = pan; o.connect(this.fx); } d.delayTime.value = t; d.connect(w); w.connect(o); return { d, in: l, w }; }; const a = side(.17, 2700, -.7), b = side(.27, 1900, .7); a.d.connect(b.in); const back = g(.34, a.in); b.d.connect(back); this.echo = g(1, a.in); this.walls = [a, b]; this.room(this.pl, true);
+    this.L = null; if (this.bank) this.loops();
   }
-  loop(type, f, q, v) { const c = this.c, s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = c.createGain(); g.gain.value = v; s.connect(b); b.connect(g); g.connect(this.fx); s.start(); return { f: b.frequency, g: g.gain }; }
-  env(g, t, v, a, d) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
-  tone(type, f0, f1, d, v, o = {}) { const c = this.c, t = c.currentTime + (o.at || 0), s = c.createOscillator(), g = c.createGain(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(8, f1), t + (o.sweep || d)); this.env(g, t, v, o.a || .002, d); s.connect(g); g.connect(o.to || this.fx); if (o.rev) { const r = c.createGain(); r.gain.value = o.rev; g.connect(r); r.connect(this.rev); } s.start(t); s.stop(t + d + .1); }
-  hiss(type, f0, f1, q, d, v, o = {}) { const c = this.c, t = c.currentTime + (o.at || 0), s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + (o.sweep || d)); this.env(g, t, v, o.a || .002, d); s.connect(b); b.connect(g); g.connect(o.to || this.fx); if (o.rev) { const r = c.createGain(); r.gain.value = o.rev; g.connect(r); r.connect(this.rev); } s.start(t, Math.random()); s.stop(t + d + .1); }
-  hit(k = 1) { if (!this.c) return; this.tone('sine', 190 * U(.9, 1.1), 46, .17 + .06 * k, 1.35 * Math.min(1.2, .55 + .45 * k), {}); this.hiss('bandpass', 2400 * U(.85, 1.15), 600, .6, .10 + .05 * k, 1.5, {}); this.hiss('highpass', 5200, 3000, .5, .03, .8); }
-  smash(l = 2) { if (!this.c) return; this.dip(.35, .5); this.tone('sine', 130, 24, .9 + .25 * l, 1.15, { rev: .25 }); this.tone('triangle', 260, 40, .18, .8, { to: this.dist }); this.hiss('lowpass', 3600, 110, .6, .7 + .2 * l, 1.0, { rev: .5 }); this.hiss('highpass', 4000, 1500, .4, .06, .9); this.hiss('bandpass', 1500, 320, .6, .28, .8); }
-  boom(s = 1) { if (!this.c) return; this.dip(.5, .4); this.tone('sine', 82, 20, 1.0 + .5 * s, Math.min(1.2, .6 + .3 * s), { rev: .3 }); this.hiss('lowpass', 1500, 70, .5, 1.1 + .6 * s, Math.min(1.2, .6 + .25 * s), { rev: .6 }); for (let i = 0; i < 4 + 3 * s; i++) this.hiss('bandpass', U(300, 1400), U(120, 500), 1.2, U(.05, .16), U(.12, .3), { at: U(.1, .8) }); }
-  whoosh(k = 1, up = 1) { if (!this.c) return; this.hiss('bandpass', up ? 350 : 2400, up ? 2600 : 300, .9, .26 * k + .08, .95 * Math.min(1.4, k), { a: .05 }); }
-  // taking off
-  lift(k = 1) { if (!this.c) return; this.hiss('bandpass', 260, 1900, .8, .42 * k, .8, { a: .04 }); this.tone('sine', 70, 150, .30 * k, .5); }
-  zip() { if (!this.c) return; this.hiss('bandpass', 900, 5200, 1.2, .18, 1.5, { a: .01 }); this.tone('square', 700, 2600, .10, .12); }
-  splash(s = 1) { if (!this.c) return; this.hiss('highpass', 700, 2200, .4, .5 + .35 * s, .30 + .12 * s, { a: .01, rev: .2 }); this.hiss('lowpass', 900, 160, .5, .6 + .4 * s, .45 + .15 * s); this.tone('sine', 110, 32, .35, .5); }
-  parry() { if (!this.c) return; this.dip(.3, .7); for (const [f, v] of [[1310, .20], [1970, .15], [2830, .10], [4210, .06]]) this.tone('sine', f, f * .995, 1.1, v, { rev: .6 }); this.hiss('highpass', 6000, 3000, .5, .05, .7); this.tone('sine', 220, 60, .2, .7); }
-  block() { if (!this.c) return; this.tone('triangle', 210, 80, .18, 1.3); this.hiss('bandpass', 900, 380, .8, .12, 1.2); }
-  level(l) { if (!this.c) return; const f = [0, 330, 440, 660][l] || 330; this.tone('square', f, f * 1.5, .16, .09, { rev: .2 }); if (l === 3) { this.tone('sawtooth', 165, 660, .5, .12, { to: this.dist, rev: .2 }); this.tone('square', 990, 1320, .35, .08, { at: .07, rev: .4 }); this.hiss('bandpass', 700, 5200, .8, .45, .30, { a: .05 }); } }
-  bolt() { if (!this.c) return; this.tone('sawtooth', 1500, 220, .20, .38); this.hiss('bandpass', 3600, 900, 1, .16, .7); }
-  pop(s = 1) { if (!this.c) return; this.tone('sine', 150, 38, .3, .65 * s); this.hiss('lowpass', 2600, 180, .6, .32, .5 * s); }
-  roar() { if (!this.c) return; const c = this.c, t = c.currentTime; for (const [f, v] of [[62, .30], [93, .22], [127, .14]]) this.tone('sawtooth', f * 1.35, f * .8, 1.25, v, { a: .12, to: this.dist, rev: .25, sweep: 1.2 }); this.hiss('bandpass', 620, 300, 1.3, 1.2, .45, { a: .1, rev: .3 }); void t; }
-  nova() { if (!this.c) return; this.dip(.1, 1.8); this.hiss('highpass', 9000, 400, .4, .35, .5); this.tone('sine', 60, 16, 3.6, 1.25, { rev: .5 }); this.hiss('lowpass', 5200, 60, .5, 3.4, 1.15, { rev: .8 }); this.hiss('bandpass', 240, 90, .7, 3, .8, { at: .25, a: .4 }); }
-  // steel catching the light: they're about to move
-  tell() { if (!this.c) return; for (const [f, v, d] of [[3140, .16, .34], [4710, .10, .26], [6280, .05, .18]]) this.tone('sine', f, f * 1.012, d, v, { rev: .5 }); this.hiss('highpass', 7000, 9000, .7, .07, .5); }
-  brake() { if (!this.c) return; this.hiss('bandpass', 2600, 420, .9, .22, 1.3); this.tone('triangle', 160, 90, .14, .6); }
-  tap() { if (!this.c) return; this.tone('square', 520, 780, .07, .16); this.hiss('highpass', 4000, 4000, .5, .02, .3); }
-  ko() { if (!this.c) return; this.stopMusic(1.2); [0, 3, 7, 12].forEach((n, i) => this.tone('sawtooth', 110 * 2 ** (n / 12), 110 * 2 ** (n / 12), 1.8, .11, { at: .02 * i, a: .02, to: this.dist, rev: .5 })); }
-  dip(to, back) { const g = this.duck.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.min(1, to), t); g.linearRampToValueAtTime(1, t + back); }
-  // every picture: how fast the air moves, how hard the power hums, how high up we are
-  air(speed, charge, beam, alt, flame) { if (!this.c) return; const t = this.c.currentTime, s = (p, v, k = .07) => p.setTargetAtTime(v, t, k); const thin = alt > 14000 ? Math.max(0, 1 - (alt - 14000) / 26000) : 1; s(this.wind.g, Math.min(.55, speed / 420) * (.12 + .88 * thin)); s(this.wind.f, 260 + Math.min(1500, speed * 3)); s(this.humG.gain, charge * .16); s(this.hum.frequency, 46 + charge * 74, .1); s(this.humF.frequency, 220 + charge * 1100, .1); s(this.fire.g, flame * .10); s(this.ray.g, beam * .55, .04); s(this.lp.frequency, 620 + 19000 * thin * thin, .25); }
-  hush() { if (this.c) this.air(0, 0, 0, 0, 0); }
-  set(v, m) { this.vol = v; this.music = m; this.loud(); if (this.c) { this.out.gain.setTargetAtTime(v * .72, this.c.currentTime, .05); this.mus.gain.setTargetAtTime(.24 * m, this.c.currentTime, .05); } }
+  room(p, now) { if (p === this.pl && !now) return; this.pl = p; const q = PLACE[p] || PLACE[0], t = this.c.currentTime; this.echo.gain.setTargetAtTime(q.echo * .5, t, .1); this.walls.forEach((w, i) => w.d.delayTime.setTargetAtTime((i ? .27 : .17) * q.d, t, .2)); }
+  // sounds that never stop, only rise and fall
+  loops() {
+    const c = this.c, mk = (n, to, type, hz, q) => { const s = c.createBufferSource(), g = c.createGain(), m = MAP.at[n]; s.buffer = this.bank; s.loop = true; s.loopStart = this.t0 + m[0]; s.loopEnd = this.t0 + m[0] + m[1]; g.gain.value = 0; let b = null; if (type) { b = c.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = q; s.connect(b); b.connect(g); } else s.connect(g); g.connect(to); s.start(0, s.loopStart + Math.random() * m[1] * .9); return { g: g.gain, r: s.playbackRate, f: b && b.frequency, k: m[2] }; };
+    this.L = { wind: mk('wind', this.small, 'bandpass', 700, .5), aura: mk('aura', this.small), charge: mk('charge', this.small), beam: mk('beam', this.big), pull: mk('pull', this.big), place: mk('wind', this.small, 'bandpass', 600, .8), hum: mk('void', this.small) };
+  }
+  // one sound. vol, rate, pan, at (seconds from now), echo, to, from (seconds into it)
+  fire(n, o = {}) {
+    const c = this.c, m = MAP.at[n]; if (!c || !this.bank || !m || c.state !== 'running' && performance.now() - this.born > 500 || this.still > 1) return null; const v = o.vol ?? 1; if (!(v > .004)) return null; const now = c.currentTime, t = now + (o.at || 0), key = n.replace(/\d$/, ''); if (!o.at && !o.free) { if (now - (this.at[key] ?? -1) < .03) return null; this.at[key] = now; }
+    const s = c.createBufferSource(), g = c.createGain(), from = o.from || 0, rate = o.rate || 1; s.buffer = this.bank; s.playbackRate.value = rate; let e = g, k = m[2] * v; if (o.pan && c.createStereoPanner) { e = c.createStereoPanner(); e.pan.value = clamp(o.pan, -1, 1); g.connect(e); k *= 1.41; } g.gain.value = k; s.connect(g); e.connect(o.to || this.small); if (o.echo) { const w = c.createGain(); w.gain.value = o.echo; e.connect(w); w.connect(this.echo); }
+    s.start(t, Math.max(0, this.t0 + m[0] + from), Math.max(.01, m[1] - from)); const x = { s, g, v, end: t + (m[1] - from) / rate }; if (o.to !== this.duck) { this.live = this.live.filter(q => q.end > now); this.live.push(x); if (this.live.length > 26) { let w = 0; this.live.forEach((q, i) => { if (q.v < this.live[w].v) w = i; }); this.cut(this.live.splice(w, 1)[0], .03); } } return x;
+  }
+  // something too big to come from one spot: two different takes of it, one each side, a breath apart
+  wide(n, k, v, o = {}) { const i = Math.random() * k | 0, j = (i + 1 + (Math.random() * (k - 1) | 0)) % k, w = o.wide ?? .55; this.fire(n + i, { ...o, vol: v * .78, pan: clamp((o.pan || 0) - w, -1, 1), free: 1 }); this.fire(n + j, { ...o, vol: v * .72, pan: clamp((o.pan || 0) + w, -1, 1), rate: (o.rate || 1) * .97, at: (o.at || 0) + .008, free: 1 }); }
+  cut(x, f = .06) { if (!x) return; const t = this.c.currentTime; try { x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(0, t, f / 3); x.s.stop(t + f * 2); } catch { /* it had finished */ } }
+  // make room for something big
+  dip(to, back, small = 1) { const t = this.c.currentTime, f = (g, v) => { g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .006); g.setTargetAtTime(1, t + .09, back / 3); }; f(this.duck.gain, to); if (small < 1) f(this.small.gain, small); }
+  tap() { this.fire('tap'); } go() { this.fire('go', { free: 1 }); } pick() { this.fire('pick'); }
 
-  // ------------------------------------------------ the music: steppers drums, a heavy bass and an off-beat organ
-  play() { if (!this.c || this.seq) return; this.st = 0; this.nt = this.c.currentTime + .08; this.heat = 0; this.duck.gain.setTargetAtTime(1, this.c.currentTime, .05); this.seq = setInterval(() => this.tick(), 45); }
-  stopMusic(f = .4) { if (!this.seq) return; clearInterval(this.seq); this.seq = null; const g = this.duck.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.0001, t + f); }
-  tick() { const s16 = 60 / 146 / 4; if (this.nt < this.c.currentTime - .3) this.nt = this.c.currentTime + .05; while (this.nt < this.c.currentTime + .18) { this.step16(this.st, this.nt - this.c.currentTime, s16); this.nt += s16; this.st = (this.st + 1) % 256; } }
-  step16(n, at, d) {
-    const s = n % 16, bar = (n / 16 | 0), sec = bar % 16, hot = this.heat > .5; at = Math.max(0, at); const M = { to: this.duck, at }; const root = [0, 0, 3, -2, 0, 0, 5, 7][bar % 8], hz = k => 41.2 * 2 ** ((k + root) / 12);
-    if (s % 4 === 0) { this.tone('sine', 128, 41, .20, .95, M); this.hiss('highpass', 3500, 2500, .5, .012, .22, M); }
-    if (s === 8) { this.hiss('bandpass', 1900, 1300, .8, .15, .62, { ...M, rev: .12 }); this.tone('triangle', 235, 150, .09, .42, M); } if (s === 14 && bar % 2) this.hiss('bandpass', 2300, 1700, 1.2, .06, .26, M);
-    if (s % 2 === 0) this.hiss('highpass', 8200, 8200, .7, s % 4 === 2 ? .085 : .028, s % 4 === 2 ? .20 : .11, M);
-    const bass = [[0, 0, 5], [6, 0, 2], [8, 7, 2], [11, 10, 2], [14, 12, 2]]; for (const [q, k, l] of bass) if (q === s) { this.tone('triangle', hz(k), hz(k), d * l * 1.25, .80, { ...M, a: .008 }); this.tone('sawtooth', hz(k) * 2, hz(k) * 2, d * l, .085, { ...M, a: .008 }); }
-    if (s % 8 === 4 || s % 8 === 6 && hot) for (const k of [24, 27, 31]) this.tone('square', hz(k), hz(k), .075, .050, { ...M, rev: .10 });
-    if (sec >= 8 || hot) { const mel = [0, , , 3, , , 7, , 10, , 7, , 3, , 5, ,][s]; if (mel !== undefined && bar % 2 === 0) this.tone('sawtooth', hz(mel + 36), hz(mel + 36), d * 2.4, .050, { ...M, a: .01, rev: .3 }); if (bar % 4 === 3 && s >= 8 && s % 2 === 0) this.tone('sine', 190 - (s - 8) * 13, 70, .22, .55, { ...M, rev: .15 }); }
-    if (bar % 8 === 0 && s === 0) for (const k of [12, 19, 24, 27]) this.tone('sawtooth', hz(k), hz(k), 1.3, .055, { ...M, a: .02, rev: .4 });
+  // ------------------------------------------------ what happens in the fight. near: how far from the camera, pan: left to right
+  event(e, near, pan, G) {
+    if (!this.c) return; const K = G.F.map(f => f.def.kind), k = K[e.a] ?? 0, q = clamp(30 / (near + 14), .10, 1), far = clamp(150 / (near + 60), .22, 1), p = clamp(pan, -.8, .8) * clamp(near / 9, .3, 1), r = U(.95, 1.055) * BULK[k], E = (.06 + .15 * (1 - q)), v = K[e.b] ?? 0; const f = (n, v, o = {}) => this.fire(n, { vol: v, rate: r, pan: p, echo: E, ...o }), B = { to: this.big, echo: .3 }, skin = (w, o = {}) => f(SKIN[k](), w, { rate: U(.92, 1.08), free: 1, ...o });
+    switch (e.k) {
+      case EV.SWING: f(e.q === 9 ? any('heave', 2) : any('swing', 3), (e.q === 9 ? 1.1 : .95) * q, { echo: 0 }); if (e.q === 9) this.cry(e.a, 'ha' + k, .8, q, p); break;
+      case EV.HIT: { const h = e.p > 1.35; f(h ? any('heavy', 3) : any('hit', 6), q * (h ? 1 : .82 + .24 * e.p)); skin(q * (h ? .85 : .5)); this.cry(e.b, 'ow' + v, h ? .7 : .18, q, p); if (h) this.dip(.6, .3); break; }
+      case EV.SMASH: this.dip(.32, .7, .55); this.wide('smash', 3, .72 + .10 * e.p, { ...B, pan: p * .5, rate: r * (1.08 - .05 * e.p) }); skin(1.1 * q, { rate: .8 }); this.cry(e.b, 'ow' + v, 1, 1.2 * q, p); break;
+      case EV.LAUNCH: if (e.a === e.b) { f('fly', 1.3, B); f('launch', .9, { ...B, at: .12, rate: e.q === 1 ? 1.15 : .85 }); } else if (e.p > 1.4) f('launch', clamp(.35 + .22 * e.p, 0, 1.1), { ...B, at: .07, rate: 1.12 - .05 * Math.min(4, e.p) }); break;
+      case EV.BLOCK: f(any('block', 3), q * (.75 + .3 * Math.min(1.6, e.p))); break; case EV.PARRY: this.dip(.35, .9, .6); f('parry', e.q < .5 ? 1 : .7, { to: this.big, rate: 1, echo: .3 }); break; case EV.CRUSH: this.dip(.35, .7, .6); f('crush', 1, B); break;
+      case EV.TELL: if (near < 900) f('tell', .55 + .5 * q, { rate: 1, echo: .2, free: 1 }); break; case EV.DASH: f(any('dash', 2), (e.p > 1 ? 1 : .7) * q); break; case EV.RUSH: f(any('dash', 2), .62 * q, { rate: r * 1.1 }); break; case EV.VANISH: case EV.ARRIVE: f(any('vanish', 2), .9 * q); break; case EV.RECOVER: f('dash1', .45 * q); break; case EV.FLY: f('fly', .9 * q); break; case EV.BRAKE: f('brake', .95 * q); break;
+      case EV.LAND: f(e.q > 0 ? 'splash0' : any('step', 3), e.q > 0 ? .5 * q : 3.4 * q); break; case EV.CLOUD: f('cloud', 1.3, B); break; case EV.SPACE: f('cloud', 1.1, { ...B, rate: .7 }); f('home', .7, { ...B, rate: .5 }); break;
+      case EV.GROUND: if (e.p > .9 || e.q > .5) { this.dip(.5, .5, .7); this.wide('boom', 3, clamp(.42 + .24 * e.p, .3, 1.15) * far, { ...B, pan: p * .5, rate: r * (1.1 - .06 * Math.min(4, e.p)) }); } else f(any('pop', 2), .7 * q, { rate: r * .85 }); break;
+      case EV.LAKE: case EV.PLUNGE: if (e.p > 1.4) { this.dip(.45, .6, .7); f('plunge', clamp(.6 + .15 * e.p, 0, 1.15) * Math.max(.5, far), B); } else f(any('splash', 3), 1.1 * Math.max(.5, q)); break; case EV.SKIP: f(any('splash', 3), clamp(.6 + .3 * e.p, 0, 1.3) * Math.max(.4, far), { rate: r * 1.08 }); break;
+      case EV.ROCK: if (e.q < .5) { this.dip(.4, .6, .65); f('rock', 1.05 * Math.max(.5, far), B); } else f('pop0', .9 * q); break;
+      case EV.BOLT: f(any('bolt', 3), .9 * q, { rate: U(.95, 1.06) * [1.1, .84, .9, 1.05, .96][k] }); skin(.7 * q); break; case EV.BOOM: f(any('pop', 2), .95 * q); break; case EV.BEAM: this.dip(.5, .6, .8); f('beamon', 1, B); break; case EV.CLASH: this.dip(.3, 1, .6); f('clash', 1.05, B); break; case EV.WELL: f('well', 1, B); break;
+      case EV.POP: this.dip(.45, .5, .7); f('wrong', 1.05, B); break; case EV.ARMOR: f('block2', 1.2 * q, { rate: .8 }); break; case EV.MIRROR: f('mirror', 1, { echo: .3 }); break; case EV.HOME: f('home', 1, { to: this.big, rate: [1.12, .75, .84, 1, .89][k] }); break;
+      case EV.LEVEL: if (e.p === 5) { this.dip(.4, .7, .7); f('over', 1.05, { ...B, rate: BULK[k] }); } else if (e.p === 3) { this.dip(.6, .5, .85); f(G.w.stay >= 1 ? 'level3' : 'level2', G.w.stay >= 1 ? 1 : 1.35, { rate: 1, echo: .25 }); } else if (e.p < 3) f('level' + (e.p | 0), .95 * Math.max(.4, q), { rate: 1 }); break;
+      case EV.LIFT: this.play1(k, 0); break; case EV.SCENE: f('tomb', 1.05, { to: this.big, rate: U(.94, 1.08), echo: .25 }); break;
+      case EV.NOVA: this.cut(this.scene?.x, .05); this.scene = null; this.dip(.06, 2.2, .3); f('nova' + k, 1.02, { ...B, rate: 1, pan: 0, free: 1 }); this.wide('boom', 3, .6, { ...B, rate: .8, at: .05, wide: .8 }); break;
+      case EV.KO: this.cut(this.scene?.x, .05); this.scene = null; this.stopMusic(.25); this.dip(.1, 2, .35); f('ko', 1, { ...B, rate: 1, pan: 0 }); this.wide('smash', 3, .55, { ...B, rate: .85, wide: .8 }); break;
+    }
   }
+  // a grunt now and then, never two in a hurry. odds: how likely this one is to be heard at all
+  cry(i, n, odds, v, p) { const t = performance.now(); if (t < this.said[i] || Math.random() > odds) return; this.said[i] = t + U(900, 2200); this.fire(n, { vol: v, rate: U(.93, 1.08), pan: p, echo: .1, free: 1 }); }
+  // a finishing move's own score, kept in step with the picture. t: seconds since it began
+  play1(k, t) { this.cut(this.scene?.x, .04); this.scene = null; const x = this.fire('ult' + k, { to: this.big, from: t, free: 1, echo: .06 }); if (!x) return; const g = this.duck.gain, n = this.c.currentTime; g.cancelScheduledValues(n); g.setTargetAtTime(.12, n, .06); g.setTargetAtTime(1, n + Math.max(.2, 4.6 - t), .5); this.scene = { x, k, t0: n - t }; }
+  keep(k, t) { const s = this.scene; if (!this.c || t < .05 || t > (MAP.at['ult' + k]?.[1] || 0) - .15) return; if (!s || s.k !== k || Math.abs(this.c.currentTime - s.t0 - t) > .2) { if (performance.now() - (this.kept || 0) < 500) return; this.kept = performance.now(); this.play1(k, t); } }
+  roar(k = 0, v = 1) { this.fire('roar' + k, { vol: v, to: this.big, echo: .3, free: 1 }); }
+  call() { this.dip(.6, .6); this.fire('fight', { to: this.big, echo: .3, free: 1 }); } // "Fight!"
+  step(p, hard, wet, big) { this.fire(any(wet ? 'wade' : 'step', wet ? 2 : 3), { vol: clamp(.35 + .75 * hard, 0, 1.3) * (big ? 1.7 : 1), rate: U(.9, 1.12) * (big ? .7 : 1), pan: p }); }
+  // every picture: how fast the air moves, how hard the power hums, where we are
+  air(speed, charge, beam, alt, flame, pull = 0, pl = 0) {
+    const L = this.L; if (!this.c || !L) return; const t = this.c.currentTime, s = (p, v, k = .07) => p.setTargetAtTime(v, t, k), place = pl > 4 ? 0 : pl, S = clamp(speed / 260, 0, 1), thin = alt > 14000 ? clamp(1 - (alt - 14000) / 26000, 0, 1) : 1, on = speed + charge + beam + flame + alt !== 0 || pull;
+    this.room(place); s(L.wind.g, L.wind.k * S ** 1.3 * .75 * (.3 + .7 * thin)); s(L.wind.r, .75 + .75 * S); s(L.wind.f, 500 + 1500 * S); s(L.aura.g, L.aura.k * clamp(flame, 0, 1.2) * .38); s(L.aura.r, .92 + .16 * clamp(flame, 0, 1)); s(L.charge.g, L.charge.k * clamp(charge * 1.4, 0, 1) * .5, .05); s(L.charge.r, .72 + .95 * charge, .08); s(L.beam.g, L.beam.k * beam * .8, .03); s(L.pull.g, L.pull.k * pull * .75, .05); s(L.pull.r, .85 + .2 * pull, .2);
+    // wind over the canyon, the sea, high air; and in space only a hum
+    const T = performance.now() / 1000, sw = .5 + .5 * Math.sin(T * [.6, 1.05, .8, .5, .7][place]); s(L.place.g, on ? L.place.k * [.10 + .08 * sw, .12 + .20 * sw ** 2, .15 + .14 * sw, 0, .09 + .06 * sw][place] : 0, .3); s(L.place.f, [430 + 260 * sw, 520 + 900 * sw, 700 + 500 * sw, 300, 480 + 200 * sw][place], .3); s(L.place.r, [.8, .7, 1.05, .6, .8][place], .4); s(L.hum.g, on && place === 3 ? L.hum.k * 1.2 : 0, .5); s(this.lp.frequency, 4200 + 15800 * thin * thin, .25);
+  }
+  hush() { if (!this.c) return; this.air(0, 0, 0, 0, 0); if (this.scene) { this.cut(this.scene.x, .05); this.scene = null; } }
+  set(v, m) { this.vol = v; this.music = m; this.loud(); if (!this.c) return; const t = this.c.currentTime; this.fx.gain.setTargetAtTime(v, t, .05); if (this.seq) this.mus.gain.setTargetAtTime(this.band(), t, .05); }
+
+  // ------------------------------------------------ the music: E minor, 146 beats a minute, an orchestra and war drums, mixed beforehand.
+  // It comes in stretches that join up on the beat, each one's echo trailing over the start of the next. When somebody's nearly down
+  // it changes up at the next bar line. The menus get the same tune at half the speed
+  play(calm = false) {
+    if (!this.c || this.seq && this.calm === calm) return; clearInterval(this.seq); const t = this.c.currentTime, g = this.mus.gain; this.quiet(calm ? .5 : .06); this.calm = calm; this.st = this.heat = 0; this.hot = false; this.nt = t + (calm ? .3 : .08);
+    g.cancelScheduledValues(t); g.setTargetAtTime(this.band(), t, .02); this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(1, t, .02); this.seq = setInterval(() => this.tick(), 200); this.tick();
+  }
+  band(k = this.calm ? 1.8 : 1) { return MUS * this.music * k; }
+  stopMusic(f = .4) { if (!this.seq) return; clearInterval(this.seq); this.seq = null; this.quiet(f); }
+  quiet(f) { const p = this.on; this.on = null; if (p) try { p.g.gain.setTargetAtTime(0, this.c.currentTime, f / 4); p.s.stop(this.c.currentTime + f * 2); } catch { /* it had finished */ } }
+  tick() { const c = this.c, now = c.currentTime; if (c.state !== 'running' || !this.tape) return; if (this.nt < now - .1) this.nt = now + .05; if (!this.calm && this.heat > .5 !== this.hot) this.turn(now); if (this.nt < now + 1) this.part(this.calm ? 'calm' : (this.hot ? LATE : ROUND)[this.st++ % (this.hot ? 2 : 4)], this.nt); }
+  part(n, at, from = 0) { const c = this.c, m = SCORE.at[n], s = c.createBufferSource(), g = c.createGain(); s.buffer = this.tape; s.connect(g); g.connect(this.duck); s.start(at, Math.max(0, this.m0 + m[0] + from), m[1] - from); this.on = { s, g, n, t0: at - from }; this.nt = at - from + m[2]; }
+  // the same bar of the hotter version if the chords are the same, otherwise from its top
+  turn(now) { const p = this.on; if (p && p.t0 > now) return; this.hot = !this.hot; this.st = 0; if (!p) return; const at = p.t0 + Math.ceil((now + .08 - p.t0) / BAR) * BAR; if (at > this.nt - .01) return; p.g.gain.setTargetAtTime(0, at, .04); p.s.stop(at + .5); this.st = 1; this.part(this.hot ? 'four' : 'two', at, p.n === 'three' ? 0 : at - p.t0); }
+  // how it ends: up into the light, or down in the dark
+  sting(won) { if (!this.c) return; clearInterval(this.seq); this.seq = null; this.quiet(.12); const t = this.c.currentTime; for (const [g, v] of [[this.mus.gain, this.band(2)], [this.duck.gain, 1]]) { g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .01); } if (this.tape && this.c.state === 'running') this.part(won ? 'won' : 'lost', t + .03); }
 }

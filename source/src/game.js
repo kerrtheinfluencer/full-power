@@ -45,7 +45,7 @@ export class Game {
   feet(f, an, s, i) {
     if (!f.grp.visible) { an.steps.length = 0; this.S.u.uFt.value[i].w = 0; return; }
     const y = this.floor(f.wpos[0], f.wpos[2]), c = this.G.camW, h = f.above = Math.max(0, s.y - y), H = f.J.height / 1.9, k = 1 - Math.min(1, h / 11); this.S.u.uFt.value[i].set(f.wpos[0] - c.x, y - c.y, f.wpos[2] - c.z, .42 * k * k); this.S.u.uFtR.value.setComponent(i, (.62 + .05 * h) * H);
-    const K = f.def.kind; for (const q of an.steps) { const wet = this.sim.x.water_at(q[0], q[2]) > 0; this.fx.step(q, q[3] * (K === 1 || K === 4 ? 1.5 : 1), wet); if ((K === 1 || K === 4) && q[3] > .6 && i === this.me) this.cam.kick(.045); } an.steps.length = 0;
+    const K = f.def.kind; for (const q of an.steps) { const wet = this.sim.x.water_at(q[0], q[2]) > 0; this.fx.step(q, q[3] * (K === 1 || K === 4 ? 1.5 : 1), wet); this.foot?.(i, q, wet); if ((K === 1 || K === 4) && q[3] > .6 && i === this.me) this.cam.kick(.045); } an.steps.length = 0;
     if (an.skidding > .1 && s.grounded) { const p = this.pt3(i, Math.random() < .6 ? 'ball_l' : 'ball_r'), wet = this.sim.x.water_at(p[0], p[2]) > 0; p[1] = y; if (wet) this.fx.drops(p, 3, 5, 4, .15, y, [s.vx * .6, 0, s.vz * .6]); else this.fx.puff(p, [s.vx * .35 + U(-1, 1), U(.6, 2), s.vz * .35 + U(-1, 1)], U(.3, .55), .12, U(.35, .6), [.68, .40, .25], 1, 2.4, 0, y); }
   }
   mirror(s) { const on = this.S.u.uShOn.value, c = this.G.camW; if (s < 0) { this._on = on.clone(); on.x = on.y = 0; } else on.copy(this._on); const y = s < 0 ? c.y : -this.G.g.uCam.value.y * 0 + this.cy; for (const f of this.F) { f.grp.position.y = f.wpos[1] - (s < 0 ? c.y : this.G.camW.y === c.y && s > 0 ? -c.y : c.y); f.grp.updateMatrixWorld(true); } void y; }

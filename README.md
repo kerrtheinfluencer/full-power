@@ -43,6 +43,7 @@ A charged hit breaks a block. Any controller can be set up from the Controls scr
 | `source/src/` | Everything you see and hear, in JavaScript with Three.js |
 | `source/src/link.js`, `duel.js`, `online.js` | Playing a friend: finding each other, keeping both phones in the same fight, who's ready |
 | `source/tools/` | Python scripts that made the ground, rocks, fighters and textures |
+| `source/tools/sounds.py`, `music.py`, `fetch.py` | The sound effects and the music. `fetch.py` downloads the recordings, the other two cut them, layer them and write the finished files |
 | `source/test/` | Checks for the fight and the page |
 
 To build it: install [Node](https://nodejs.org), then in `source/` run `npm install` and `npm run build`. Changing the Rust needs Rust with the `wasm32-unknown-unknown` target, then `npm run engine` before the build.
@@ -51,5 +52,8 @@ To build it: install [Node](https://nodejs.org), then in `source/` run `npm inst
 
 - [three.js](https://threejs.org), [fflate](https://github.com/101arrowz/fflate), [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) and [lean-qr](https://github.com/davidje13/lean-qr) (MIT licence)
 - Fonts: Dela Gothic One and Barlow Condensed (SIL Open Font License 1.1)
+- Sounds: cut from 127 recordings that their makers gave to everybody (CC0). Punches, blades and footsteps by [Kenney](https://kenney.nl); thunder, rubble, glass, wind and sparks by loganzsound, Fission9, xkeril, dasebr, utsuru, leonelmail, joseph.larralde, FlatHill, keweldog, elliott.klein, Nox_Sound, Lunardrive, ProductionNow, Sheyvan, Dalesome, kingsrow, schafferdavid, sloppyjoe24, scalywhale, JohnsonBrandEditing, JarredGibb and killerpig on [Freesound](https://freesound.org); gunshots, waves, beasts, ice and more by rubberduck, kurt, artisticdude, pauliuw, Technopeasant, qubodup, jasinski, ezwa, OwlishMedia and others on [OpenGameArt](https://opengameart.org), many of them gathered in [game-sfx](https://github.com/ChrisWu132/game-sfx); whooshes from the SFX Kit by Wyzowl
+- Music: our own tune, played by the recorded instruments of [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [VCSL](https://github.com/sgossner/VCSL) by Versilian Studios, and [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (all CC0)
+- Every recording, its maker and where it came from: [source/tools/recordings.json](source/tools/recordings.json)
 - Human body shapes start from the public-domain [MakeHuman](http://www.makehumancommunity.org) base mesh
 - Coastlines seen from space: [Natural Earth](https://www.naturalearthdata.com) (public domain)

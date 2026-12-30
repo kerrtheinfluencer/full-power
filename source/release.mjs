@@ -1,6 +1,6 @@
 // Packs the whole game into one page: node release.mjs
 import { build } from 'esbuild'; import fs from 'fs'; import path from 'path'; import { deflateSync } from 'fflate';
-const names = [], pk = { name: 'pack', setup(b) { b.onLoad({ filter: /assets\/.*\.(bin|webp|wasm)$/ }, a => { const n = path.basename(a.path); if (!names.includes(n)) names.push(n); return { contents: `export default globalThis.FILES(${JSON.stringify(n)})`, loader: 'js' }; }); } };
+const names = [], pk = { name: 'pack', setup(b) { b.onLoad({ filter: /assets\/.*\.(bin|webp|wasm|mp3)$/ }, a => { const n = path.basename(a.path); if (!names.includes(n)) names.push(n); return { contents: `export default globalThis.FILES(${JSON.stringify(n)})`, loader: 'js' }; }); } };
 const pre = await build({ entryPoints: ['src/unpack.js'], bundle: true, format: 'iife', minify: true, write: false, target: ['es2020', 'safari15'] });
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', minify: true, write: false, target: ['es2020', 'safari15'], plugins: [pk], define: { ONLINE: 'false', RULES: '""' }, legalComments: 'none', logLevel: 'warning' });
 // shaders are the bulk of the text: squeeze their spaces

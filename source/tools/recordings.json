@@ -1,0 +1,908 @@
+{
+ "licence": "Every recording here is CC0 1.0: its maker gave it to everybody, for anything",
+ "recordings": {
+  "cb_28": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Solo Contrabass/Spic/BKCtbss_Spic_E0_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "cb_34": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Solo Contrabass/Spic/BKCtbss_Spic_A#0_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "cb_40": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Solo Contrabass/Spic/BKCtbss_Spic_E1_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_36": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_C1_v2_RR1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_36b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_C1_v2_RR2.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_40": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_E1_v2_RR1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_40b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_E1_v2_RR2.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_43": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_G1_v2_RR1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_43b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_G1_v2_RR2.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_47": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_B1_v2_RR1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_47b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_B1_v2_RR2.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_50": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_D2_v2_RR1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_50b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_D2_v2_RR2.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_53": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_F2_v2_RR1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_53b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_F2_v2_RR2.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_57": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_A2_v2_RR1.wav",
+   "by": "Versilian Studios"
+  },
+  "cel_57b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/spic/spic_A2_v2_RR2.wav",
+   "by": "Versilian Studios"
+  },
+  "cl_36": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/susvib/susvib_C1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "cl_40": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/susvib/susvib_E1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "cl_43": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/susvib/susvib_G1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "cl_47": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Cello Section/susvib/susvib_B1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "cs_30": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_F#0_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "cs_34": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_A#0_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "cs_36": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_C1_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "cs_38": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_D1_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "f_firework-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/firework-1.mp3",
+   "by": "kingsrow",
+   "page": "https://freesound.org/s/349797/"
+  },
+  "f_firework-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/firework-2.mp3",
+   "by": "kingsrow",
+   "page": "https://freesound.org/s/349804/"
+  },
+  "f_firework-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/firework-3.mp3",
+   "by": "schafferdavid",
+   "page": "https://freesound.org/s/198337/"
+  },
+  "f_firework-4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/firework-4.mp3",
+   "by": "sloppyjoe24",
+   "page": "https://freesound.org/s/325663/"
+  },
+  "f_gavel-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/gavel-1.mp3",
+   "by": "JohnsonBrandEditing",
+   "page": "https://freesound.org/s/173941/"
+  },
+  "f_matchstick-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/matchstick-1.mp3",
+   "by": "scalywhale",
+   "page": "https://freesound.org/s/423811/"
+  },
+  "f_pig-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/pig-2.mp3",
+   "by": "JarredGibb",
+   "page": "https://freesound.org/s/233171/"
+  },
+  "f_pig-4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/pig-4.mp3",
+   "by": "JarredGibb",
+   "page": "https://freesound.org/s/233176/"
+  },
+  "f_pig-5": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/freesound/pig-5.mp3",
+   "by": "killerpig",
+   "page": "https://freesound.org/s/130783/"
+  },
+  "hn_43": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_G1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "hn_46": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_A#1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "hn_50": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_D2_v4_1.wav",
+   "by": "Versilian Studios"
+  },
+  "hn_53": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_F2_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "hn_57": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_A2_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "hn_60": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_C3_v4_1.wav",
+   "by": "Versilian Studios"
+  },
+  "k_Punch_medium_001": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/impact-sounds/impactPunch_medium_001.mp3",
+   "by": "Kenney"
+  },
+  "k_footstep_snow_000": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/impact-sounds/footstep_snow_000.mp3",
+   "by": "Kenney"
+  },
+  "k_footstep_snow_001": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/impact-sounds/footstep_snow_001.mp3",
+   "by": "Kenney"
+  },
+  "k_footstep_snow_002": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/impact-sounds/footstep_snow_002.mp3",
+   "by": "Kenney"
+  },
+  "k_footstep_snow_003": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/impact-sounds/footstep_snow_003.mp3",
+   "by": "Kenney"
+  },
+  "m_Bed-Room-Tone": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Soundscape/Bed/Bed-Room-Tone.ogg",
+   "by": "Sheyvan",
+   "page": "https://freesound.org/people/Sheyvan/sounds/570015/"
+  },
+  "m_Bed-Storm-Rain-Thunder": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Soundscape/Bed/Bed-Storm-Rain-Thunder.ogg",
+   "by": "FlatHill",
+   "page": "https://freesound.org/people/FlatHill/sounds/237729/"
+  },
+  "m_Bed-Wind": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Soundscape/Bed/Bed-Wind.ogg",
+   "by": "keweldog",
+   "page": "https://freesound.org/people/keweldog/sounds/181801/"
+  },
+  "m_Detail-Tube-Buzz": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Soundscape/Details/Detail-Tube-Buzz.ogg",
+   "by": "Nox_Sound",
+   "page": "https://freesound.org/people/Nox_Sound/sounds/553075/"
+  },
+  "m_Door-Metal-Slam": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Doors/Door-Metal-Slam.ogg",
+   "by": "Lunardrive",
+   "page": "https://freesound.org/people/Lunardrive/sounds/48980/"
+  },
+  "m_Footsteps-Grass-Boots": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Footsteps/Footsteps-Grass-Boots.ogg",
+   "by": "Fission9",
+   "page": "https://freesound.org/people/Fission9/sounds/521587/"
+  },
+  "m_Glass-Break-Bottle": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Impacts/Glass-Break-Bottle.ogg",
+   "by": "dasebr",
+   "page": "https://freesound.org/people/dasebr/sounds/212698/"
+  },
+  "m_Mid-Train-Rumble-Loop": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Soundscape/Mid/Mid-Train-Rumble-Loop.ogg",
+   "by": "ProductionNow",
+   "page": "https://freesound.org/people/ProductionNow/sounds/455045/"
+  },
+  "m_Rubble-Debris-Crash": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Impacts/Rubble-Debris-Crash.ogg",
+   "by": "xkeril",
+   "page": "https://freesound.org/people/xkeril/sounds/703247/"
+  },
+  "m_Spark-Zap-Short": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Interior/Spark-Zap-Short.ogg",
+   "by": "elliott.klein",
+   "page": "https://freesound.org/people/elliott.klein/sounds/189630/"
+  },
+  "m_Thud-Heavy-Dirt": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Impacts/Thud-Heavy-Dirt.ogg",
+   "by": "leonelmail",
+   "page": "https://freesound.org/people/leonelmail/sounds/504626/"
+  },
+  "m_Thunder-Close-Strike": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Weather/Thunder-Close-Strike.ogg",
+   "by": "loganzsound",
+   "page": "https://freesound.org/people/loganzsound/sounds/840628/"
+  },
+  "m_Thunder-Mid-Crack-Rumble": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Weather/Thunder-Mid-Crack-Rumble.ogg",
+   "by": "Fission9",
+   "page": "https://freesound.org/people/Fission9/sounds/534023/"
+  },
+  "m_Whoosh-Stick": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Moments/Whoosh-Stick.ogg",
+   "by": "Dalesome",
+   "page": "https://freesound.org/people/Dalesome/sounds/352719/"
+  },
+  "m_Wind-Gust-Corridor": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Weather/Wind-Gust-Corridor.ogg",
+   "by": "joseph.larralde",
+   "page": "https://freesound.org/people/joseph.larralde/sounds/352421/"
+  },
+  "m_Wood-Crack": {
+   "from": "npm:com.mavrodiev.asset-library@1.4.0/Sounds/Effects/Impacts/Wood-Crack.ogg",
+   "by": "utsuru",
+   "page": "https://freesound.org/people/utsuru/sounds/183450/"
+  },
+  "o_airplane-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/airplane-1.mp3",
+   "pack": "war-on-water-sndfx",
+   "by": "on OpenGameArt"
+  },
+  "o_breath-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/breath-1.mp3",
+   "pack": "80-cc0-creature-sfx",
+   "by": "rubberduck"
+  },
+  "o_breath-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/breath-2.mp3",
+   "pack": "80-cc0-creture-sfx-2",
+   "by": "rubberduck"
+  },
+  "o_breath-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/breath-3.mp3",
+   "pack": "breathing-tired",
+   "by": "on OpenGameArt"
+  },
+  "o_campfire-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/campfire-2.mp3",
+   "pack": "fire-crackling",
+   "by": "on OpenGameArt"
+  },
+  "o_car_crash-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/car_crash-1.mp3",
+   "pack": "100-cc0-sfx, kenney, 75-cc0-breaking-falling-hit-sfx, 68-workshop-sounds",
+   "by": "rubberduck, Kenney"
+  },
+  "o_cat-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/cat-1.mp3",
+   "pack": "baby-animals-sounds-pack",
+   "by": "Technopeasant"
+  },
+  "o_clang-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/clang-2.mp3",
+   "pack": "metal-clang-sounds",
+   "by": "on OpenGameArt"
+  },
+  "o_dig-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/dig-1.mp3",
+   "pack": "shovel-sound",
+   "by": "on OpenGameArt"
+  },
+  "o_electric-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/electric-1.mp3",
+   "pack": "spell-sounds",
+   "by": "on OpenGameArt"
+  },
+  "o_ground_slam-5": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ground_slam-5.mp3",
+   "pack": "100-cc0-sfx",
+   "by": "rubberduck"
+  },
+  "o_gunshot-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/gunshot-1.mp3",
+   "pack": "gunshots",
+   "by": "kurt"
+  },
+  "o_gunshot-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/gunshot-2.mp3",
+   "pack": "gunshots",
+   "by": "kurt"
+  },
+  "o_gunshot-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/gunshot-3.mp3",
+   "pack": "gunshots",
+   "by": "kurt"
+  },
+  "o_hammer-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/hammer-1.mp3",
+   "pack": "100-cc0-metal-and-wood-sfx",
+   "by": "rubberduck"
+  },
+  "o_horse-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/horse-1.mp3",
+   "pack": "baby-animals-sounds-pack",
+   "by": "Technopeasant"
+  },
+  "o_ice-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ice-1.mp3",
+   "pack": "150-combat-sound-effects",
+   "by": "on OpenGameArt"
+  },
+  "o_ice-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ice-2.mp3",
+   "pack": "150-combat-sound-effects",
+   "by": "on OpenGameArt"
+  },
+  "o_ice-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ice-3.mp3",
+   "pack": "150-combat-sound-effects",
+   "by": "on OpenGameArt"
+  },
+  "o_ice-4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ice-4.mp3",
+   "pack": "150-combat-sound-effects",
+   "by": "on OpenGameArt"
+  },
+  "o_lever-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/lever-1.mp3",
+   "pack": "sfx-circuit-breaker",
+   "by": "on OpenGameArt"
+  },
+  "o_lever-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/lever-2.mp3",
+   "pack": "sfx-circuit-breaker",
+   "by": "on OpenGameArt"
+  },
+  "o_ocean_wave-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ocean_wave-2.mp3",
+   "pack": "beach-ocean-waves",
+   "by": "jasinski"
+  },
+  "o_ocean_wave-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ocean_wave-3.mp3",
+   "pack": "beach-ocean-waves",
+   "by": "jasinski"
+  },
+  "o_ocean_wave-4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/ocean_wave-4.mp3",
+   "pack": "beach-ocean-waves",
+   "by": "jasinski"
+  },
+  "o_rain-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/rain-2.mp3",
+   "pack": "rain-on-window-loop",
+   "by": "on OpenGameArt"
+  },
+  "o_roar-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/roar-1.mp3",
+   "pack": "monster-or-beast-sounds",
+   "by": "pauliuw"
+  },
+  "o_roar-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/roar-3.mp3",
+   "pack": "monster-or-beast-sounds",
+   "by": "pauliuw"
+  },
+  "o_roar-4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/roar-4.mp3",
+   "pack": "80-cc0-creture-sfx-2",
+   "by": "rubberduck"
+  },
+  "o_sawing-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/sawing-1.mp3",
+   "pack": "30-cc0-sfx-loops",
+   "by": "rubberduck"
+  },
+  "o_slap-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/slap-1.mp3",
+   "pack": "sound-effects-pack",
+   "by": "OwlishMedia"
+  },
+  "o_splash-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/splash-1.mp3",
+   "pack": "6-short-water-splashes",
+   "by": "ezwa"
+  },
+  "o_splash-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/splash-2.mp3",
+   "pack": "100-cc0-sfx",
+   "by": "rubberduck"
+  },
+  "o_splash-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/splash-3.mp3",
+   "pack": "tiny-naval-battle-sounds-set",
+   "by": "qubodup"
+  },
+  "o_splash-5": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/splash-5.mp3",
+   "pack": "100-cc0-sfx",
+   "by": "rubberduck"
+  },
+  "o_swim-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/swim-1.mp3",
+   "pack": "various-sound-effects-0",
+   "by": "on OpenGameArt"
+  },
+  "o_water_flow-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/water_flow-2.mp3",
+   "pack": "100-cc0-sfx-2",
+   "by": "rubberduck"
+  },
+  "o_water_flow-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/water_flow-3.mp3",
+   "pack": "40-cc0-water-splash-slime-sfx",
+   "by": "rubberduck"
+  },
+  "o_whip-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/whip-1.mp3",
+   "pack": "sound-effects-from-monster-rpg-2",
+   "by": "on OpenGameArt"
+  },
+  "o_whoosh-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/whoosh-3.mp3",
+   "pack": "air-whoosh",
+   "by": "on OpenGameArt"
+  },
+  "o_wind-4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/wind-4.mp3",
+   "pack": "wind1",
+   "by": "on OpenGameArt"
+  },
+  "o_wood_chop-5": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/wood_chop-5.mp3",
+   "pack": "75-cc0-breaking-falling-hit-sfx",
+   "by": "rubberduck"
+  },
+  "o_zombie-1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/zombie-1.mp3",
+   "pack": "zombie-noises-and-moans",
+   "by": "on OpenGameArt"
+  },
+  "o_zombie-2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/zombie-2.mp3",
+   "pack": "zombies-sound-pack",
+   "by": "artisticdude"
+  },
+  "o_zombie-3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/zombie-3.mp3",
+   "pack": "zombies-sound-pack",
+   "by": "artisticdude"
+  },
+  "o_zombie-4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/opengameart/zombie-4.mp3",
+   "pack": "zombies-sound-pack",
+   "by": "artisticdude"
+  },
+  "p_anv2": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Anvil/Anvil_Hit2_v3_rr1_Mid.wav",
+   "by": "Versilian Studios"
+  },
+  "p_anv3": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Anvil/Anvil_Hit3_v3_rr1_Mid.wav",
+   "by": "Versilian Studios"
+  },
+  "p_bdf1": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/bass/bdrum_fff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_bdf2": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/bass/bdrum_fff_2.wav",
+   "by": "Versilian Studios"
+  },
+  "p_bdrum3": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/bass/bdrum3_fff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_brk1": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Hammer_v3_rr1_Mid.wav",
+   "by": "Versilian Studios"
+  },
+  "p_brk2": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum2_Hammer3_v3_rr1_Mid.wav",
+   "by": "Versilian Studios"
+  },
+  "p_clap1": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Claps/Clap_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_cr1": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Clash Cymbals 1/cymbal_crash1_ff2.wav",
+   "by": "Versilian Studios"
+  },
+  "p_cr2": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/varMetal/Cymbals/clash/crash_hit_fff_loose.wav",
+   "by": "Versilian Studios"
+  },
+  "p_cr3": {
+   "from": "git:sgossner/VSCO-2-CE/Percussion/cymbal-crash1_ff_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_dids": {
+   "from": "git:sgossner/VCSL/Aerophones/Lip Aerophones/Didgeridoo/Didgeridoo1_Sus2_Main.wav",
+   "by": "Versilian Studios"
+  },
+  "p_frame": {
+   "from": "git:sgossner/VCSL/Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav",
+   "by": "Versilian Studios"
+  },
+  "p_gong1": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Gong 1/gong_fff.wav",
+   "by": "Versilian Studios"
+  },
+  "p_gong3": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Gong 1/gong_2_f.wav",
+   "by": "Versilian Studios"
+  },
+  "p_shd": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Shaker, Small/Mid_ShakerDouble_Down_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_sus": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Suspended Cymbal 1/susCymb1_hit_fff1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_sw1": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Suspended Cymbal 1/susCymb1_cresc_1.5s.wav",
+   "by": "Versilian Studios"
+  },
+  "p_sw2": {
+   "from": "git:sgossner/VCSL/Idiophones/Struck Idiophones/Suspended Cymbal 1/susCymb1_cresc_2s.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tenh1": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/tenor/tenor_higher/tenorH_fff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tenh2": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/tenor/tenor_higher/tenorH_fff_2.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tenh3": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/tenor/tenor_higher/tenorH_fff_3.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tenl1": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/tenor/tenor_lower/tenor_fff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tenl2": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/tenor/tenor_lower/tenor_fff_2.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tenl3": {
+   "from": "git:sgossner/VSCO-2-CE/VSCO 1 Percussion/drums/tenor/tenor_lower/tenor_fff_3.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tim1": {
+   "from": "git:sgossner/VSCO-2-CE/Percussion/Timpani/Timpani1_Hit_v3_rr1_Sum.wav",
+   "by": "Versilian Studios"
+  },
+  "p_tim2": {
+   "from": "git:sgossner/VSCO-2-CE/Percussion/Timpani/Timpani2_Hit_v3_rr1_Sum.wav",
+   "by": "Versilian Studios"
+  },
+  "p_vk": {
+   "from": "git:sfzinstruments/virtuosity_drums/Samples/mid/kick/mid_kick_snoff_vl4_rr1.flac",
+   "by": "Austin McMahon, recorded at Virtuosity Musical Instruments"
+  },
+  "p_vsn": {
+   "from": "git:sfzinstruments/virtuosity_drums/Samples/mid/snare/mid_snare_center_vl26.flac",
+   "by": "Austin McMahon, recorded at Virtuosity Musical Instruments"
+  },
+  "r_bookClose": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/bookClose.mp3",
+   "by": "Kenney"
+  },
+  "r_chop": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/chop.mp3",
+   "by": "Kenney"
+  },
+  "r_cloth1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/cloth1.mp3",
+   "by": "Kenney"
+  },
+  "r_cloth2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/cloth2.mp3",
+   "by": "Kenney"
+  },
+  "r_cloth4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/cloth4.mp3",
+   "by": "Kenney"
+  },
+  "r_doorClose_1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/doorClose_1.mp3",
+   "by": "Kenney"
+  },
+  "r_doorClose_3": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/doorClose_3.mp3",
+   "by": "Kenney"
+  },
+  "r_doorClose_4": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/doorClose_4.mp3",
+   "by": "Kenney"
+  },
+  "r_drawKnife1": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/drawKnife1.mp3",
+   "by": "Kenney"
+  },
+  "r_drawKnife2": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/drawKnife2.mp3",
+   "by": "Kenney"
+  },
+  "r_knifeSlice": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/knifeSlice.mp3",
+   "by": "Kenney"
+  },
+  "r_metalLatch": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/rpg-audio/metalLatch.mp3",
+   "by": "Kenney"
+  },
+  "s_explosionCrunch_001": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/sci-fi-sounds/explosionCrunch_001.mp3",
+   "by": "Kenney"
+  },
+  "s_explosionCrunch_002": {
+   "from": "npm:game-sound-effects@0.2.6/public/sounds/sci-fi-sounds/explosionCrunch_002.mp3",
+   "by": "Kenney"
+  },
+  "tl_39": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Tenor Trombone/sus/tenortbn_sus_D#1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "tl_41": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Tenor Trombone/sus/tenortbn_sus_F1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "tl_46": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "tl_50": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Tenor Trombone/sus/tenortbn_sus_D2_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "tl_53": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Tenor Trombone/sus/tenortbn_sus_F2_v3_1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_53": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_57": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_60": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_63": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_67": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_70": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_74": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "tp_77": {
+   "from": "git:sgossner/VSCO-2-CE/Brass/Trumpet/sus/Sum_SHTrumpet_sus_F4_v3_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "va_52": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/susvib/ViolaEns_susvib_E2_v2_1.wav",
+   "by": "Versilian Studios"
+  },
+  "va_55": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav",
+   "by": "Versilian Studios"
+  },
+  "va_59": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/susvib/ViolaEns_susvib_B2_v2_1.wav",
+   "by": "Versilian Studios"
+  },
+  "va_65": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+   "by": "Versilian Studios"
+  },
+  "vi_55": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/spic/Violas_spic_G2_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vi_59": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/spic/Violas_spic_B2_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vi_59b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/spic/Violas_spic_B2_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vi_62": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/spic/Violas_spic_D3_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vi_62b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/spic/Violas_spic_D3_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vi_65": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/spic/Violas_spic_F3_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vi_65b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Viola Section/spic/Violas_spic_F3_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vl_59": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/susVib/VlnEns_susVib_B2_v2.wav",
+   "by": "Versilian Studios"
+  },
+  "vl_62": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/susVib/VlnEns_susVib_D3_v2.wav",
+   "by": "Versilian Studios"
+  },
+  "vl_66": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/susVib/VlnEns_susVib_F#3_v2.wav",
+   "by": "Versilian Studios"
+  },
+  "vl_69": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/susVib/VlnEns_susVib_A3_v2.wav",
+   "by": "Versilian Studios"
+  },
+  "vl_72": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/susVib/VlnEns_susVib_C4_v2.wav",
+   "by": "Versilian Studios"
+  },
+  "vl_76": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/susVib/VlnEns_susVib_E4_v2.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_62": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_62b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_66": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_66b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_69": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_69b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_72": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_72b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_76": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_76b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_79": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr1.wav",
+   "by": "Versilian Studios"
+  },
+  "vs_79b": {
+   "from": "git:sgossner/VSCO-2-CE/Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr2.wav",
+   "by": "Versilian Studios"
+  },
+  "w_faller-1s-strong": {
+   "from": "npm:@fastmotion/sfx@0.7.0/sounds/risers-and-fallers/faller-1s-strong.flac",
+   "by": "Wyzowl (SFX Kit)"
+  },
+  "w_reverse-whoosh-short-strong": {
+   "from": "npm:@fastmotion/sfx@0.7.0/sounds/reverse-whooshes/reverse-whoosh-short-strong.flac",
+   "by": "Wyzowl (SFX Kit)"
+  },
+  "w_whoosh-fast-hard": {
+   "from": "npm:@fastmotion/sfx@0.7.0/sounds/whooshes/whoosh-fast-hard.flac",
+   "by": "Wyzowl (SFX Kit)"
+  },
+  "w_whoosh-medium-hard": {
+   "from": "npm:@fastmotion/sfx@0.7.0/sounds/whooshes/whoosh-medium-hard.flac",
+   "by": "Wyzowl (SFX Kit)"
+  },
+  "w_whoosh-slow-hard": {
+   "from": "npm:@fastmotion/sfx@0.7.0/sounds/whooshes/whoosh-slow-hard.flac",
+   "by": "Wyzowl (SFX Kit)"
+  },
+  "w_whoosh-slow-medium": {
+   "from": "npm:@fastmotion/sfx@0.7.0/sounds/whooshes/whoosh-slow-medium.flac",
+   "by": "Wyzowl (SFX Kit)"
+  },
+  "w_whoosh-slow-soft": {
+   "from": "npm:@fastmotion/sfx@0.7.0/sounds/whooshes/whoosh-slow-soft.flac",
+   "by": "Wyzowl (SFX Kit)"
+  },
+  "zi_63": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/D#3_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_66": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/F#3_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_68": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/G#3_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_71": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/B3_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_73": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/C#4_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_75": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/D#4_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_78": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/F#4_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_80": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/G#4_ff_1.wav",
+   "by": "Versilian Studios"
+  },
+  "zi_83": {
+   "from": "git:sgossner/VCSL/Chordophones/Zithers/Dan Tranh/Normal/B4_ff_1.wav",
+   "by": "Versilian Studios"
+  }
+ }
+}
