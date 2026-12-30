@@ -4,7 +4,7 @@ A 3D anime fighting game that runs in any web browser: phone, tablet, computer, 
 
 **Play it: https://kerrtheinfluencer.github.io/full-power/**
 
-One hit can send the other fighter into the sky, into space, out to sea or through the canyon. Five fighters, each with a home ground, a special power and a finishing move with its own cutscene.
+One hit can send the other fighter into the sky, into space, out to sea or through the canyon, and you choose which. Five fighters, each with a home ground, a special power and a finishing move with its own cutscene.
 
 ## Play a friend
 
@@ -29,12 +29,14 @@ Once it has loaded, the game also opens without a connection.
 | Dash | Dash | L or Shift | A or Cross |
 | Guard | Guard | I | B or Circle |
 | Finishing move, when the star is full | Star | O | LB or L1 |
-| Fly up | Up | Space or E | Right stick up |
-| Drop | Down | Q or F | Right stick down |
+| Fly up, or kick them up mid combo | Up | Space or E | Right stick up |
+| Drop, or slam them mid combo | Down | Q or F | Right stick down |
 
 - **Dash** flies straight at them and stops an arm's length away, so the next hit lands. Up close it slips round behind them, past a block. Push away or sideways and it's a dodge. Keep it held to fly fast.
 - **Hit** punches the moment you press it. Keep it held and the punch turns into a wind up, which breaks a block.
-- After a big hit, **Hit** or **Dash** chases them through the air.
+- **The hit that sends them flying slows time down.** For most of a second you choose where they go: swipe any way with either thumb, push the stick, or press Up or Down. Say nothing and they fly straight back. If the arrow has a name over it, the hit will carry the fight there.
+- Then it's up to you. **Dash** chases them. **Blast** shoots them out of the air. **Hit** gathers power where you stand. Or leave them to it.
+- In the middle of a combo, **Up** ends it by kicking them into the air and **Down** by slamming them.
 - A button pressed a moment too early is remembered and happens as soon as it can.
 - Any controller can be set up from the Controls screen.
 
