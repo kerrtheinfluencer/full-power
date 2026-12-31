@@ -16,7 +16,7 @@ in vec3 m0; uniform float uMs; uniform vec2 uMorph;
 #endif
 uniform sampler2D tBones; uniform vec3 uLo, uHi; uniform mat4 projectionMatrix, viewMatrix; uniform mat4 modelMatrix;
 vec3 octd(vec2 e){ vec3 n=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y); if(n.y<0.) n.xz=(1.-abs(n.zx))*vec2(n.x>=0.?1.:-1.,n.z>=0.?1.:-1.); return normalize(n); }
-void skin(out vec3 P, out mat3 R){ vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); ivec4 q=ivec4(bi+.5); for(int i=0;i<4;i++){ float w=bw[i]; if(w<=0.) continue; int k=q[i]*3; a+=texelFetch(tBones,ivec2(k,0),0)*w; b+=texelFetch(tBones,ivec2(k+1,0),0)*w; c+=texelFetch(tBones,ivec2(k+2,0),0)*w; }
+void skin(out vec3 P, out mat3 R){ vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); ivec4 q=ivec4(bi+.5)*3; a+=texelFetch(tBones,ivec2(q.x,0),0)*bw.x; b+=texelFetch(tBones,ivec2(q.x+1,0),0)*bw.x; c+=texelFetch(tBones,ivec2(q.x+2,0),0)*bw.x; a+=texelFetch(tBones,ivec2(q.y,0),0)*bw.y; b+=texelFetch(tBones,ivec2(q.y+1,0),0)*bw.y; c+=texelFetch(tBones,ivec2(q.y+2,0),0)*bw.y; a+=texelFetch(tBones,ivec2(q.z,0),0)*bw.z; b+=texelFetch(tBones,ivec2(q.z+1,0),0)*bw.z; c+=texelFetch(tBones,ivec2(q.z+2,0),0)*bw.z; a+=texelFetch(tBones,ivec2(q.w,0),0)*bw.w; b+=texelFetch(tBones,ivec2(q.w+1,0),0)*bw.w; c+=texelFetch(tBones,ivec2(q.w+2,0),0)*bw.w;
   vec3 p=mix(uLo,uHi,position);
   #ifdef MORPH
   p+=m0*uMs*uMorph.x;
@@ -28,6 +28,10 @@ uniform int uTile; uniform float uToon; uniform vec4 uAura; uniform vec4 uGlow; 
 const float SUNL=13.0;
 vec3 envSky(vec3 d, float ro){ float y=d.y; vec3 hz=skyL(normalize(vec3(d.x,max(y,0.)*.8+.10,d.z)+1e-4)), up=skyL(vec3(0.,1.,0.)); vec3 s=mix(hz,mix(hz,up,.6),ro); vec3 g=uGround; return mix(g,s,smoothstep(-.10-ro*.5,.10+ro*.5,y)); }
 vec3 shadeToon(vec3 al, vec3 n, vec3 ng, vec3 rel, float ao, float ro, float metal, float skin){
+#ifdef SAFE
+  float t=smoothstep(.05,.15,dot(n,uSun)), m=dot(al,vec3(.3,.6,.1)); return mix(vec3(m),al,1.2)*mix(vec3(.45,.42,.62),vec3(1.1,1.04,.95),t)*mix(.6,1.,ao)*2.7+uAura.rgb*uAura.a*.12; }
+#else
+
   vec3 v=-normalize(rel), l=uSun; float nl=dot(n,l), nv=max(dot(n,v),0.); float sh=shadowTile(rel,uTile)*smoothstep(-.10,.06,dot(ng,l)); float w=fwidth(nl)*.8+.012;
   float lit=smoothstep(.10-w,.10+w,nl*.75+dot(ng,l)*.25-(1.-ao)*.55)*smoothstep(.35,.65,sh); float deep=smoothstep(.30-.05,.30+.05,ao);
   float lum=dot(al,vec3(.3,.6,.1)); vec3 base=mix(vec3(lum),al,mix(1.38,1.06,skin)); base=pw(max(base,0.),vec3(mix(.86,.97,skin)))*mix(1.05,.98,skin)+.005; vec3 shc=base*mix(vec3(.40,.36,.62),vec3(.50,.36,.46),skin); shc*=mix(.62,1.,deep);
@@ -36,23 +40,16 @@ vec3 shadeToon(vec3 al, vec3 n, vec3 ng, vec3 rel, float ao, float ro, float met
   if(metal>.5){ float b=smoothstep(.02,.05,abs(fract(n.y*1.3+n.x*.4+.2)-.5)-.30); c=mix(c,c*1.55+.10,b*.7); }
   float rim=1.-nv; float back=sat(dot(-v,l)*.5+.6); float rm=smoothstep(.70,.74,rim)*smoothstep(-.35,.25,ng.y+.35)*back; c+=rm*(skyL(vec3(0.,1.,0.))*1.1+.35)*(.35+.65*lit)*.62;
   vec3 fl=fxLight(rel,n); float fm=max(fl.r,max(fl.g,fl.b)); c+=(al*.9+.02)*fl*(smoothstep(.02,.35,fm)*.55+.45); c+=uAura.rgb*uAura.a*(smoothstep(.60,.66,rim)*1.05+.07); return c; }
+#endif
 vec3 shade(vec3 al, vec3 n, vec3 ng, vec3 rel, float ao, float ro, float metal, float skin, float fuzz){
-  if(uToon>.5) return shadeToon(al,n,ng,rel,ao,ro,metal,skin);
-  vec3 v=-normalize(rel), l=uSun; float nv=max(dot(n,v),.03), nl=dot(n,l); float sh=shadowTile(rel,uTile); sh=min(sh,smoothstep(-.12,.12,dot(ng,l))); ro=mix(ro,.16,uWet*.75); al*=mix(1.,.62,uWet*(1.-metal));
-  vec3 sun=texture(tTrans,transUV(RG+max((uCam.y-uSea)*1e-3,.05),l.y)).rgb*SUNL*vec3(1.05,.97,.86);
-  vec3 wrap=mix(vec3(sat(nl)),sat3((nl+vec3(.42,.16,.08))/vec3(1.42,1.16,1.08)),skin); wrap*=mix(vec3(sh),pw(vec3(sh),vec3(.55,1.05,1.2)),skin); wrap=mix(wrap,vec3(sat((nl+.35)/1.35))*sh,fuzz);
-  vec3 f0=mix(vec3(.035),al,metal); vec3 h=normalize(l+v); float nh=max(dot(n,h),0.), vh=max(dot(v,h),0.), a=max(ro*ro,.02), a2=a*a; float D=a2/(PI*pw(nh*nh*(a2-1.)+1.,2.)); float k=(ro+1.)*(ro+1.)*.125; float G=1./((nv*(1.-k)+k)*(max(nl,.0)*(1.-k)+k)*4.); vec3 F=f0+(1.-f0)*pw(1.-vh,5.); vec3 spec=F*min(D*G,24.)*sat(nl)*sh;
-  if(skin>.5){ float a3=.36*.36; float D2=a3*a3/(PI*pw(nh*nh*(a3*a3-1.)+1.,2.)); spec=mix(spec,F*min(D2*G,12.)*sat(nl)*sh,.35); }
-  vec3 dif=al*(1.-metal)/PI; vec3 c=dif*wrap*sun+spec*sun;
-  // sky from above, warm light off the ground, shaded by the folds
-  vec3 e=envSky(n,1.); float so=ao*mix(1.,.55+.45*sat(n.y+.6),.5); c+=al*(1.-metal)*e*mix(vec3(so),pw(vec3(so),vec3(.72,.95,1.05)),skin)*.46; vec3 r=reflect(-v,n); vec3 er=envSky(r,ro); vec3 Fa=f0+(max(vec3(1.-ro),f0)-f0)*pw(1.-nv,5.); float so2=sat(pw(nv+ao,2.)-1.+ao); c+=er*Fa*so2*mix(.85,1.15,metal);
-  // the bright edge that cuts a fighter out of the background
-  float rim=pw(1.-nv,3.2); float back=sat(dot(-v,l)*.6+.55); c+=rim*so*(skyL(normalize(vec3(-v.x,.25,-v.z)))*.55*back+sun*.05*back*sh)*(.35+.65*sat(ng.y+.65));
-  c+=(al*.85*(1.-metal)+f0*.35)*fxLight(rel,n)*mix(1.,so,.6);
-  c+=uAura.rgb*uAura.a*(rim*1.25+pw(1.-nv,1.4)*.22)*(.7+.3*so);
-  return c; }
+  return shadeToon(al,n,ng,rel,ao,ro,metal,skin); }
 uniform float uFade,uAlt,uWay; uniform vec4 uTint, uEcho;
+#ifdef SAFE
+vec3 done(vec3 c, vec3 rel, vec3 n){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; return mix(mix(c,c*uMood.rgb,uMood.a*.75),vec3(5.),uFlash*.6); }
+#else
 vec3 done(vec3 c, vec3 rel, vec3 n){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; float nv=max(dot(n,-normalize(rel)),0.); if(uEcho.a>.01){ float q=dot(c,vec3(.25,.55,.2)), r=1.-nv, f=step(.80,fract(rel.x*1.7+rel.y*2.3+n.x*2.+n.y*3.1)); vec3 k=vec3(.030,.026,.050)*(1.+.9*q)+uEcho.rgb*(smoothstep(.52,.60,r)*.85+smoothstep(.80,.86,r)*1.7+f*.10+smoothstep(1.6,3.2,q)*.9); c=mix(c,k,uEcho.a); } c=mix(c,vec3(5.),uFlash*(.55+.45*pw(1.-nv,1.5))); c=aerial(c,rel); vec3 fg=skyL(normalize(vec3(rel.x,.35*length(rel),rel.z)))*1.25; c=mix(c,fg,uFogIn); return mix(c,c*uMood.rgb+uMood.rgb*.04,uMood.a*.75); }
+#endif
+
 `;
 export const LIT_ = LIT;
 const BODYF = LIT + /* glsl */`

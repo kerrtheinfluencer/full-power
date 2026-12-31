@@ -11,7 +11,9 @@ const MISTV = `const float RG_=6360.; float ma(float x){ float a=abs(x), r=sqrt(
 vec3 mistAt(vec3 rel){ vec3 d=rel/max(length(rel),1e-3); d=normalize(vec3(d.x,max(d.y,.015)+.02,d.z)); float h=max((uCam.y-uSea)*1e-3,.002), r=RG_+h, hz=-sqrt(max(0.,1.-(RG_*RG_)/(r*r))), a=1.5707963-ma(clamp(d.y,-1.,1.)), ah=1.5707963-ma(hz), v; if(a>ah) v=.5+.5*sqrt(max((a-ah)/(1.5707963-ah),0.)); else v=.5-.5*sqrt(max((ah-a)/(1.5707963+ah),0.)); vec2 s=normalize(uSun.xz), e=length(d.xz)>1e-5?normalize(d.xz):s; float u=ma(clamp(dot(s,e),-1.,1.))/3.14159265; return textureLod(tSky,vec2(sqrt(max(u,0.))*(191./192.)+.5/192.,clamp(v,.5/108.,1.-.5/108.)),0.).rgb*15.; }
 `;
 const misty = p => { const v = p.vertexShader, i = v.lastIndexOf('void main(){'); p.vertexShader = v.slice(0, i) + need(v, [['sampler2D', 'tSky'], ['vec3', 'uSun'], ['vec3', 'uCam'], ['float', 'uSea']]) + ' out vec3 vHz;\n' + MISTV + 'void place(){' + v.slice(i + 12) + '\nvoid main(){ place(); vHz=mistAt(vR); }'; p.fragmentShader = '#define VMIST\n' + p.fragmentShader; };
-export const raw = p => { p.vertexShader = plain(p.vertexShader); p.fragmentShader = plain(p.fragmentShader); if (p.mist) misty(p); delete p.mist; (p.uniforms ??= {}).tNz = NOISE; return new T.RawShaderMaterial(p); };
+// safe: this device's graphics chip fell over on the full drawing of the fighters last time, so they get a much simpler one
+export const look = { safe: false };
+export const raw = p => { p.vertexShader = plain(p.vertexShader); p.fragmentShader = plain(p.fragmentShader); if (look.safe && p.fragmentShader.includes('vec3 shadeToon(')) p.fragmentShader = '#define SAFE\n' + p.fragmentShader; if (p.mist) misty(p); delete p.mist; (p.uniforms ??= {}).tNz = NOISE; return new T.RawShaderMaterial(p); };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D;
 #define uToon 1.
@@ -83,7 +85,9 @@ vec3 fxLight(vec3 rel, vec3 n){ vec3 s=vec3(0.); for(int i=0;i<NL;i++){ if(uLC[i
 // the sharp shadow each fighter throws, on themselves and on whatever is under them
 export const SHADOW = /* glsl */`
 uniform highp sampler2DShadow tShad; uniform mat4 uShM[2]; uniform vec4 uShOn; uniform vec4 uFt[4]; uniform vec4 uFtR;
-float shadowTile(vec3 rel, int k){ if(uShOn[k]<=0.) return 1.; vec4 q=uShM[k]*vec4(rel,1.); vec3 p=q.xyz*.5+.5; if(p.x<.01||p.y<.01||p.x>.99||p.y>.99||p.z>1.) return 1.; p.x=(p.x+float(k))*.5; vec2 e=vec2(.5,1.)/uShOn.w; float s=0.; s+=texture(tShad,p+vec3(e.x*.6,e.y*.6,0.)); s+=texture(tShad,p+vec3(-e.x*.6,e.y*.6,0.)); s+=texture(tShad,p+vec3(e.x*.6,-e.y*.6,0.)); s+=texture(tShad,p+vec3(-e.x*.6,-e.y*.6,0.)); return s*.25; }
+// each of the two maps is named outright, never picked by a number worked out on the chip: a laptop's AMD driver is suspected of crashing on that
+float shadowIn(vec4 q, float side){ vec3 p=q.xyz*.5+.5; if(p.x<.01||p.y<.01||p.x>.99||p.y>.99||p.z>1.) return 1.; p.x=(p.x+side)*.5; vec2 e=vec2(.5,1.)/uShOn.w; float s=0.; s+=texture(tShad,p+vec3(e.x*.6,e.y*.6,0.)); s+=texture(tShad,p+vec3(-e.x*.6,e.y*.6,0.)); s+=texture(tShad,p+vec3(e.x*.6,-e.y*.6,0.)); s+=texture(tShad,p+vec3(-e.x*.6,-e.y*.6,0.)); return s*.25; }
+float shadowTile(vec3 rel, int k){ if(k==0){ if(uShOn.x<=0.) return 1.; return shadowIn(uShM[0]*vec4(rel,1.),0.); } if(uShOn.y<=0.) return 1.; return shadowIn(uShM[1]*vec4(rel,1.),1.); }
 // light left on the ground: the real shadow, and the dark patch right under the feet that says how high they are
 vec2 under(vec3 rel){ if(dot(rel,rel)>62500.) return vec2(1.); float s=min(shadowTile(rel,0),shadowTile(rel,1)), b=1.; for(int k=0;k<4;k++){ if(uFt[k].w<.004) continue; float r=length((rel-uFt[k].xyz)*vec3(1.,.4,1.))/max(uFtR[k],.05); b*=1.-uFt[k].w*smoothstep(1.,.35,r); } return vec2(s,b); }
 `;
