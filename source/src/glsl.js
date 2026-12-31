@@ -12,7 +12,7 @@ vec3 mistAt(vec3 rel){ vec3 d=rel/max(length(rel),1e-3); d=normalize(vec3(d.x,ma
 `;
 const misty = p => { const v = p.vertexShader, i = v.lastIndexOf('void main(){'); p.vertexShader = v.slice(0, i) + need(v, [['sampler2D', 'tSky'], ['vec3', 'uSun'], ['vec3', 'uCam'], ['float', 'uSea']]) + ' out vec3 vHz;\n' + MISTV + 'void place(){' + v.slice(i + 12) + '\nvoid main(){ place(); vHz=mistAt(vR); }'; p.fragmentShader = '#define VMIST\n' + p.fragmentShader; };
 // safe: this device's graphics chip fell over on the full drawing of the fighters last time, so they get a much simpler one
-export const look = { safe: false };
+export const look = { safe: false, floor: 0 };
 export const raw = p => { p.vertexShader = plain(p.vertexShader); p.fragmentShader = plain(p.fragmentShader); if (look.safe && p.fragmentShader.includes('vec3 shadeToon(')) p.fragmentShader = '#define SAFE\n' + p.fragmentShader; if (p.mist) misty(p); delete p.mist; (p.uniforms ??= {}).tNz = NOISE; return new T.RawShaderMaterial(p); };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D;

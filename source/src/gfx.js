@@ -1,4 +1,4 @@
-import * as T from 'three';
+import { record } from './box.js'; import * as T from 'three';
 import { COMMON, ATMO, SKYREAD, FXLIGHT, raw } from './glsl.js';
 
 const VS = /* glsl */`in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
@@ -16,6 +16,7 @@ export class Gfx {
   constructor(canvas, q) {
     this.q = q;
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!q.keep });
+    this.box = record(r.getContext(), !!q.watch);
     r.autoClear = false; r.outputColorSpace = T.LinearSRGBColorSpace; r.toneMapping = T.NoToneMapping; r.info.autoReset = false;
     this.cam = new T.PerspectiveCamera(50, 2, 0.28, 60000);
     this.camW = { x: 0, y: 5, z: 30 };                  // where the camera is in the world (double precision)
