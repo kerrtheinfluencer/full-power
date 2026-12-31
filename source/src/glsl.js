@@ -28,7 +28,9 @@ float vnoise(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); vec4 h=texelFetch(
 // spreads into a black square. Nothing in these shaders is allowed to go there.
 float pw(float x,float y){ return pow(max(x,0.),y); } vec2 pw(vec2 x,vec2 y){ return pow(max(x,vec2(0.)),y); } vec3 pw(vec3 x,vec3 y){ return pow(max(x,vec3(0.)),y); } float root(float x){ return sqrt(max(x,0.)); }
 vec3 nz(vec3 v){ float l=dot(v,v); return l>1e-20?v*inversesqrt(l):vec3(0.,1.,0.); }
-bool odd(float x){ return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u; } vec3 fin(vec3 c){ return vec3(odd(c.x)?0.:c.x,odd(c.y)?0.:c.y,odd(c.z)?0.:c.z); }
+bool odd(float x){ return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u; }
+// always give this a named value, never a call inside the brackets. Windows' own shader translator (fxc) breaks on fin(done(...)) when done() has a discard in it, and takes the browser's graphics down with it
+vec3 fin(vec3 c){ uvec3 b=floatBitsToUint(c); return uintBitsToFloat(b*uvec3(notEqual(b&uvec3(0x7f800000u),uvec3(0x7f800000u)))); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 `;
 
