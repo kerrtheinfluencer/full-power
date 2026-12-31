@@ -2,13 +2,16 @@
 // Nothing here draws anything. It tells the page what happened through `ui`
 import { Line } from './link.js'; import { Duel } from './duel.js'; import { LORDER } from './lords.js';
 
+// what kind of fight, as told by the other phone. Somebody you met online only ever gets a plain fight
+const tidyWhat = (w, peer) => w && typeof w === 'object' ? { m: w.m === 'team' && !peer ? 'team' : 'vs', p: String(w.p).slice(0, 12), i: w.i | 0 } : null;
 const mid = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0, KINDS = ['volt', 'magma', 'vorathul', 'nyxara', 'zarkaan'], HEADS = ['anime', 'helm', 'lion'];
 export class Match {
   // rules: a short tag of the engine. Two different engines can't share a fight
   // ui: met(again), lost(), back(), left(), full(), old(), theirs(), what(), go(o)
   // game: which of the two games it is, and what: the kind of fight. The one who sent the link decides both, and the other phone is told
-  constructor(code, host, rules, ui, game = 'main', what = null) {
-    Object.assign(this, { code, host, rules, ui, game, what, up: false, via: '', met: false, mine: null, theirs: null, n: 0, duel: null, rtts: [], lostAt: 0, dead: false, wins: [0, 0] });
+  // peer: somebody met online, { id, name }. Nothing if it's a friend with the link
+  constructor(code, host, rules, ui, game = 'main', what = null, peer = null) {
+    Object.assign(this, { code, host, rules, ui, game, what, peer, up: false, via: '', met: false, mine: null, theirs: null, n: 0, duel: null, rtts: [], lostAt: 0, dead: false, wins: [0, 0] });
     this.line = new Line(code, host, { up: (fresh, via) => this.rise(fresh, via), down: () => this.sink(), say: m => this.hear(m), bytes: b => this.bytes(b), busy: () => this.stop('full'), gone: () => { if (this.met || !host) this.stop('left'); } });
     this.beat = setInterval(() => this.ping(), 400);
   }
@@ -18,6 +21,8 @@ export class Match {
     this.line.say({ t: 'hi', v: this.rules, g: this.game, w: this.what }); if (this.mine) this.line.say({ t: 'ready', ...this.mine }); if (this.host) this.ui.met(again); else this.again = again;
   }
   sink() { this.up = false; this.lostAt = performance.now(); if (!this.dead) this.ui.lost(); }
+  // what to call the other one, at the start of a sentence and inside it
+  get They() { return this.peer?.name || 'Your friend'; } get they() { return this.peer?.name || 'your friend'; }
   stop(why) { if (this.dead) return; this.close(); this.ui[why](); }
   close() { if (this.dead) return; this.dead = true; this.duel = null; clearInterval(this.beat); this.line.close(); }
 
@@ -34,8 +39,8 @@ export class Match {
 
   hear(m) {
     if (this.dead || !m || typeof m !== 'object') return; const pick = p => p && (this.game === 'el' ? LORDER : KINDS).includes(p.k) ? { k: p.k, h: HEADS.includes(p.h) ? p.h : 'anime' } : null, D = this.duel;
-    if (m.t === 'hi') { if (m.v !== this.rules) return this.stop('old'); if (!this.host) { this.game = m.g === 'el' ? 'el' : 'main'; this.what = m.w || null; this.ui.met(!!this.again); } } else if (m.t === 'ready') { this.theirs = pick(m); this.ui.theirs(); this.start(); } else if (m.t === 'what' && !this.host) { this.what = m.w || null; this.mine = this.theirs = null; this.ui.what(); } else if (m.t === 'pick') { this.theirs = null; this.ui.theirs(); } else if (m.t === 'bye') this.stop('left');
-    else if (m.t === 'go' && !this.host) { const a = pick(m.a), b = pick(m.b); if (a && b) this.begin({ n: m.n & 255, seed: m.seed | 0, delay: Math.max(1, Math.min(8, m.delay | 0)), a, b, w: m.w || null }); } else if (D && m.n === D.n) { if (m.t === 'sum') D.sum(m); else if (m.t === 'state') D.take(m); }
+    if (m.t === 'hi') { if (m.v !== this.rules) return this.stop('old'); if (!this.host) { if (!this.peer) this.game = m.g === 'el' ? 'el' : 'main'; this.what = tidyWhat(m.w, this.peer); this.ui.met(!!this.again); } } else if (m.t === 'ready') { this.theirs = pick(m); this.ui.theirs(); this.start(); } else if (m.t === 'what' && !this.host) { this.what = tidyWhat(m.w, this.peer); this.mine = this.theirs = null; this.ui.what(); } else if (m.t === 'pick') { this.theirs = null; this.ui.theirs(); } else if (m.t === 'bye') this.stop('left');
+    else if (m.t === 'go' && !this.host) { const a = pick(m.a), b = pick(m.b); if (a && b) this.begin({ n: m.n & 255, seed: m.seed | 0, delay: Math.max(1, Math.min(8, m.delay | 0)), a, b, w: tidyWhat(m.w, this.peer) }); } else if (D && m.n === D.n) { if (m.t === 'sum') D.sum(m); else if (m.t === 'state') D.take(m); }
   }
   // how far away they are, measured while nobody is fighting
   ping() { if (!this.up || this.duel) return; const b = new Uint8Array(5); b[0] = 2; new DataView(b.buffer).setUint32(1, performance.now() >>> 0); this.line.send(b); }

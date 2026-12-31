@@ -6,6 +6,14 @@ A 3D anime fighting game that runs in any web browser: phone, tablet, computer, 
 
 One hit can send the other fighter into the sky, into space, out to sea or straight through the canyon's towers and walls, and you choose which. What breaks stays broken: craters and trenches are there for the rest of the fight, water from the lake runs into them, and the sand keeps every footprint. Five fighters, each with a home ground, a special power and a finishing move with its own cutscene.
 
+## Play online
+
+The first screen says how many people have the game open. Press **Play online**, choose Full Power or Elements, and you're matched with somebody else who's looking, anywhere in the world: people nearer to you first, then anybody. While you wait you can fight the computer, and the game takes you to them when they turn up. You can also challenge somebody on the list, who can accept or not.
+
+Everybody has a name made of two words from the game's own lists, so nobody can write anything on your screen, and there's no chat. You have half a minute to pick a fighter. If somebody leaves or loses their connection in the middle of a fight, the win is yours.
+
+There's no server behind it. Every open copy of the game says "here" every so often on free public message boards and counts who it hears, so the number is a good guess and not an exact one. When two people agree to a fight, each works out the same secret from the other's key and they carry on in private. The fight itself runs straight between the two devices, which means the other player's device can see your internet address.
+
 ## Play a friend
 
 Press **Play a friend** and send them the link. They open it on any phone, tablet or computer, you each pick a fighter, and the fight starts when you're both ready. They can also scan the code on your screen or type it in.
@@ -72,6 +80,7 @@ Once it has loaded, the game also opens without a connection.
 | `source/rust/elem.rs` | The element game's physics, in Rust: water, fire, stone, air, people and what they do to each other |
 | `source/src/` | Everything you see and hear, in JavaScript with Three.js |
 | `source/src/link.js`, `duel.js`, `online.js` | Playing a friend: finding each other, keeping both phones in the same fight, who's ready |
+| `source/src/hall.js`, `meet.js` | Playing online: who has the game open, finding a fight, challenges |
 | `source/tools/` | Python scripts that made the ground, rocks, fighters and textures |
 | `source/tools/sounds.py`, `music.py`, `fetch.py` | The sound effects and the music. `fetch.py` downloads the recordings, the other two cut them, layer them and write the finished files |
 | `source/test/` | Checks for the fight and the page |

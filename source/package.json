@@ -6,7 +6,7 @@
     "engine": "sh tools/rust.sh",
     "build": "node site.mjs ..",
     "one-file": "node release.mjs",
-    "test": "node test/plain.mjs && node test/kinds.mjs 60 && node test/trips.mjs && node test/move.mjs && node test/duel2.mjs 4 && node test/combo.mjs"
+    "test": "node test/plain.mjs && node test/kinds.mjs 60 && node test/trips.mjs && node test/move.mjs && node test/duel2.mjs 4 && node test/combo.mjs && node test/hall.mjs"
   },
   "dependencies": {
     "@noble/secp256k1": "^3.3.0",

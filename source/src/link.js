@@ -17,8 +17,8 @@ export const NET = {
 };
 Object.assign(NET, globalThis.FP_NET); // the tests point it at their own boards
 
-const enc = new TextEncoder(), dec = new TextDecoder(), utf8 = s => enc.encode(s), hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join(''), sleep = ms => new Promise(r => setTimeout(r, ms));
-const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(s))), rid = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+export const enc = new TextEncoder(), dec = new TextDecoder(), utf8 = s => enc.encode(s), hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join(''), sleep = ms => new Promise(r => setTimeout(r, ms));
+export const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(s))), rid = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 // codes a person can read out loud: no 0 or O, no 1, I or L
 const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => ABC[b % 31]).join('');
 export const tidy = s => { const t = String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); return t.length === 8 && [...t].every(c => ABC.includes(c)) ? t : ''; };
@@ -83,6 +83,12 @@ async function boards(code, host, { note, raw, ready }) {
   return { async post(m) { const r = await lock(utf8(JSON.stringify(m))); let s = ''; for (const c of r) s += String.fromCharCode(c); const t = btoa(s), now = performance.now(); await Promise.all([m.t === 'w' && Q.list.some(q => q.ready && now - q.heard < 12000) ? 0 : N.post(t), Q.post(t)]); }, async raw(b) { Q.raw(await lock(b)); }, get quick() { return Q.list.some(q => q.ready); }, fresh() { N.list.forEach(s => s.fresh()); Q.list.forEach(q => { q.ready = false; q.s.fresh(); }); }, stop() { N.stop(); Q.stop(); } };
 }
 
+// the one board everybody reads, for finding people. Nothing here is locked, so nothing private goes on it
+export async function square(name, { note, ready }) {
+  const t = hex((await sha('full power square ' + name)).slice(0, 20)); await Promise.race([clock(), sleep(1500)]); const N = nostr(t, t, note, ready), Q = mqtt(t, t, note, () => {}, ready);
+  return { now: () => Date.now() + skew, get quick() { return Q.list.some(q => q.ready); }, post(s, wide) { Q.post(s); if (wide || !this.quick) N.post(s).catch(() => {}); }, stop() { N.stop(); Q.stop(); } };
+}
+
 const ME = (() => { try { return sessionStorage['fp.me'] || (sessionStorage['fp.me'] = rid(8)); } catch { return rid(8); } })();
 // The line itself. on: { up(fresh, via), down(), say(note), bytes(data), busy() }
 //   say(note) always gets there, in order, even across a dropped connection. send(bytes) is quick and may lose some
@@ -128,22 +134,24 @@ export class Line {
   // no direct line: ask to carry on through the boards
   board() { if (this.up || this.dead || this.host) return; this.drop(); this.asking = performance.now(); this.post({ t: 'board', n: this.n }); }
 
-  rise(via) { this.up = true; this.via = via; this.tries = 0; this.loop++; this.asking = 0; this.heard = performance.now(); this.wrap({ t: 'hi', s: this.sid, a: this.got }); }
+  rise(via) { this.up = true; this.via = via; this.tries = 0; this.loop++; this.asking = 0; this.heard = this.hiAt = performance.now(); this.greeted = false; this.wrap({ t: 'hi', s: this.sid, a: this.got }); }
   fall(quiet) { const was = this.up; this.up = false; this.via = ''; this.drop(); this.early = []; if (this.dead) return; if (was) { this.on.down?.(); if (!quiet) this.room?.fresh(); } else this.tries++; if (!this.host) { if (!was && this.tries >= 1 && this.room?.quick) return this.board(); setTimeout(() => { if (!this.up && !this.pc && !this.dead) this.knock(); }, was ? 200 : 1200); } else if (!quiet) setTimeout(() => { if (!this.up && !this.pc) this.post({ t: 'here' }); }, 300); }
   tick() {
-    if (this.dead) return; const t = performance.now(); if (this.up) { const q = t - this.heard; if (q > (this.via === 'board' ? 14000 : 5000)) return this.fall(); if (q > 2000 && t - (this.pt || 0) > 1000) { this.pt = t; this.wrap({ t: 'ping' }); } this.push(); return; }
+    if (this.dead) return; const t = performance.now(); if (this.up) { const q = t - this.heard; if (q > (this.via === 'board' ? 14000 : 5000)) return this.fall(); if (q > 2000 && t - (this.pt || 0) > 1000) { this.pt = t; this.wrap({ t: 'ping' }); } if (!this.greeted) this.greet(t); this.push(); return; }
     if (this.pc && t - this.started > NET.give) { if (this.host) { if (t - this.started > NET.give + 9000) this.fall(); } else this.fall(); } if (this.asking && t - this.asking > 2500) { this.asking = t; this.post({ t: 'board', n: this.n }); if (++this.asks > 6) { this.asks = 0; this.asking = 0; this.knock(); } } else if (!this.asking) this.asks = 0;
   }
 
   // ---- what the two ends say to each other once connected
+  // no hello from them yet, so ask for one. Notes can go missing on the boards, or arrive in the wrong order
+  greet(t = performance.now()) { if (t - this.hiAt < 900) return; this.hiAt = t; this.wrap({ t: 'hi', s: this.sid, a: this.got, r: 1 }); }
   wrap(m) { if (this.via === 'board') return this.post({ t: 'w', m }); try { if (this.talk?.readyState === 'open') this.talk.send(JSON.stringify(m)); } catch { /* closing */ } }
   wire(m) {
-    if (m.t === 'ping') return this.wrap({ t: 'pong' }); if (m.t === 'hi') { const fresh = m.s !== this.them; if (fresh) { this.them = m.s; this.got = 0; this.out = 0; this.box = []; this.hold.clear(); if (m.a) this.wrap({ t: 'hi', s: this.sid, a: 0 }); } else { this.box = this.box.filter(x => x.q > m.a); this.box.forEach(x => { x.at = 0; }); } const k = this.them + this.via + this.n; if (this.said_ !== k) { this.said_ = k; this.wrap({ t: 'hi', s: this.sid, a: this.got }); this.on.up?.(fresh, this.via); this.push(); } return; }
-    if (m.t === 'ack') { this.box = this.box.filter(x => x.q > m.a); return; } if (m.t !== 'say') return; this.box = this.box.filter(x => x.q > m.a); if (m.q === this.got + 1) { this.got = m.q; const l = [m.m]; while (this.hold.has(this.got + 1)) { l.push(this.hold.get(++this.got)); this.hold.delete(this.got); } this.wrap({ t: 'ack', a: this.got }); for (const x of l) this.on.say?.(x); } else { if (m.q > this.got && this.hold.size < 99) this.hold.set(m.q, m.m); this.wrap({ t: 'ack', a: this.got }); }
+    if (m.t === 'ping') return this.wrap({ t: 'pong' }); if (m.t === 'hi') { this.greeted = true; const fresh = m.s !== this.them; if (fresh) { this.them = m.s; this.got = 0; this.out = 0; this.box = []; this.hold.clear(); if (m.a) this.wrap({ t: 'hi', s: this.sid, a: 0 }); } else { this.box = this.box.filter(x => x.q > m.a); this.box.forEach(x => { x.at = 0; }); } const k = this.them + this.via + this.n; if (m.r && this.said_ === k) this.wrap({ t: 'hi', s: this.sid, a: this.got }); if (this.said_ !== k) { this.said_ = k; this.wrap({ t: 'hi', s: this.sid, a: this.got }); this.on.up?.(fresh, this.via); this.push(); } return; }
+    if (m.t === 'ack') { this.box = this.box.filter(x => x.q > m.a); return; } if (m.t !== 'say') return; /* from somebody who hasn't said hello: don't take it, or the hello would wipe it out after they'd been told it arrived. They'll send it again */ if (m.s && m.s !== this.them) return this.greet(); this.box = this.box.filter(x => x.q > m.a); if (m.q === this.got + 1) { this.got = m.q; const l = [m.m]; while (this.hold.has(this.got + 1)) { l.push(this.hold.get(++this.got)); this.hold.delete(this.got); } this.wrap({ t: 'ack', a: this.got }); for (const x of l) this.on.say?.(x); } else { if (m.q > this.got && this.hold.size < 99) this.hold.set(m.q, m.m); this.wrap({ t: 'ack', a: this.got }); }
   }
   say(m) { this.box.push({ q: ++this.out, m, at: 0 }); this.push(); }
-  push() { if (!this.up) return; const t = performance.now(), again = this.via === 'board' ? 900 : 2500; for (const x of this.box) if (!x.at || t - x.at > again) { x.at = t; this.wrap({ t: 'say', q: x.q, a: this.got, m: x.m }); } }
+  push() { if (!this.up) return; const t = performance.now(), again = this.via === 'board' ? 900 : 2500; for (const x of this.box) if (!x.at || t - x.at > again) { x.at = t; this.wrap({ t: 'say', s: this.sid, q: x.q, a: this.got, m: x.m }); } }
   data(b) { this.on.bytes?.(b); }
   send(b) { if (!this.up) return; if (this.via === 'board') return void this.room.raw(b); const f = this.fast; if (f?.readyState === 'open' && f.bufferedAmount < 4000) try { f.send(b); } catch { /* closing */ } }
-  close() { if (this.dead) return; this.wrap({ t: 'say', q: this.out + 1, a: this.got, m: { t: 'bye' } }); this.post({ t: 'gone', g: ME }); this.dead = true; this.loop++; this.timers.forEach(clearInterval); document.removeEventListener('visibilitychange', this.woke); removeEventListener('online', this.net); const pc = this.pc, r = this.room; setTimeout(() => { try { pc?.close(); } catch { /* gone */ } r?.stop(); }, 700); }
+  close() { if (this.dead) return; this.wrap({ t: 'say', s: this.sid, q: this.out + 1, a: this.got, m: { t: 'bye' } }); this.post({ t: 'gone', g: ME }); this.dead = true; this.loop++; this.timers.forEach(clearInterval); document.removeEventListener('visibilitychange', this.woke); removeEventListener('online', this.net); const pc = this.pc, r = this.room; setTimeout(() => { try { pc?.close(); } catch { /* gone */ } r?.stop(); }, 700); }
 }
