@@ -7,6 +7,7 @@ const run = (cost, secs = 60, vs = 16.7) => { let L = 0, t = 0, left = 0, P = ne
 { const s = run((p, L) => 26 - L * 4); ok('not the dots: the sharp picture stays, extras go', s.px >= 1.4 && s.L > 0, say(s)); }
 { const s = run(() => 12, 60, 33.4); ok('battery saver: 30 a second and sharp', s.px >= 1.4, say(s)); }
 { const s = run((p, L, t) => t > 20 && t < 21.5 ? 180 : 12); ok('one bad second: forgotten', s.px >= 1.4 && !s.L, say(s)); }
+{ let k = 0; const s = run((p, L, t) => { const q = t / 12 | 0; if (q !== k) { k = q; return 740; } return 12; }); ok('something loads now and then: not the picture’s fault', s.px >= 1.55 && !s.L, say(s)); }
 { const s = run(() => 190, 20); ok('hopeless: gives way at once', s.px < .7 && s.L === 3 && +s.log[0]?.split('s')[0] < 5, say(s)); }
 { const s = run((p, L, t) => (t < 35 ? 6 : 13) + 14 * p - L * 2 + (R() < .1 ? 8 : 0), 90); ok('gets hot later on', s.px > .9 && s.fps > 40, say(s)); }
 console.log(bad ? 'NOT GOOD' : 'all good'); process.exit(bad ? 1 : 0);

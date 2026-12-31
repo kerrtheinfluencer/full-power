@@ -25,7 +25,7 @@ export const STAGES = [
   { who: ['kragmoor'], at: 'dusk', lv: 1, hp: 850, pow: .85 },
   { who: ['maelara'], at: 'shore', lv: 1, hp: 1000, pow: 1 },
   { who: ['caelyx'], at: 'gale', lv: 2, hp: 850, pow: .8 },
-  { who: ['vulkhar'], at: 'night', lv: 2, hp: 900, pow: .8 },
+  { who: ['vulkhar'], at: 'night', lv: 2, hp: 830, pow: .72 },
   { who: ['keraunox'], at: 'storm', lv: 2, hp: 850, pow: .72 },
   { who: ['ignarok', 'caelyx'], at: 'dusk', lv: 1, hp: 560, pow: .65, name: 'Two at once', say: 'Ignarok and Caelyx together. Wind feeds a fire, so split them up.' },
   { who: ['resonyx'], at: 'night', lv: 2, hp: 1000, pow: .95 },
@@ -55,7 +55,7 @@ export const STORY = [
   { ch: 3, name: 'Where All Things Fall', at: 'moon', say: '{boss} was the first to say the Ninth should be broken, and the first one it came back for.', task: 'Beat {boss}', boss: ['oblivraan', 'resonyx'], lv: 3, bhp: 1000, bpow: .82, done: '“I can feel where it is,” says {boss}. “It’s directly underneath us. It always was.”' },
   { ch: 4, name: 'Every Voice at Once', at: 'dusk', say: 'It isn’t hiding any more. It sends everything it has.', task: 'Put down eight echoes, with {pal} beside you', goal: 'FOES', most: 2, pal: ['oblivraan', 'keraunox'], waves: 'all', lv: 2, hp: 280, pow: .7, done: 'Eight of them, and the last one had your hands.' },
   { ch: 4, name: 'The Last Seal', at: 'dusk', say: 'Four seals and one heart are left. When this is done there won’t be another chance to do it.', task: '{job} and keep the heart beating', goal: 'SPOTS HEART', spots: 4, heart: 1000, most: 2, pal: ['oblivraan', 'keraunox'], waves: ['resonyx', 'vulkhar', 'kragmoor', 'keraunox', 'ignarok', 'caelyx'], lv: 2, hp: 280, pow: .7, done: 'The grave is sealed, with the Ninth on this side of it.' },
-  { ch: 4, name: 'The One That Learned', at: 'night', ninth: 1, say: 'Mnemorath. It has no face, no body and no element. It has only what it took, and it’s going to use all of it.', task: 'Beat Mnemorath in every shape it knows', goal: 'FOES', most: 1, waves: ['kragmoor', 'ignarok', 'keraunox', 'oblivraan', 'me'], lv: 3, hp: 300, pow: .70 },
+  { ch: 4, name: 'The One That Learned', at: 'night', ninth: 1, say: 'Mnemorath. It has no face, no body and no element. It has only what it took, and it’s going to use all of it.', task: 'Beat Mnemorath in every shape it knows', goal: 'FOES', most: 1, waves: ['kragmoor', 'ignarok', 'keraunox', 'oblivraan', 'me'], lv: 2, hp: 260, pow: .64 },
 ];
 export const END = 'It came at you wearing your own face, and that was its mistake. You’re the only one here who has fought {name} before. The canyon is quiet. Eight masters stand around a grave with nothing in it, and for the first time none of them is guarding anything.';
 

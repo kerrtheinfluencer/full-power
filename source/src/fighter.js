@@ -156,8 +156,8 @@ export class Fighter {
     this.body = J.body ? mk(J.body, 0, BODYF, { tC: { value: S.tx[kind][0] }, tN: { value: S.tx[kind][1] }, tX: { value: S.tx[kind][2] }, uSkin: { value: kind === 'zion' ? 1 : 0 } }, buf0) : null; this.gear = mk(J.gear, 1, GEARF, { tTrim: { value: S.trim } }, buf0); this.more = H ? [mk(H.j.gear, 1, GEARF, { tTrim: { value: S.trim } }, buf1)] : [];
     this.grp = new T.Group(); const all = this.meshes = [this.body, this.gear, ...this.more].filter(Boolean); this.grp.add(...all); this.ink = all.map(m => m.userData.ink); this.grp.add(...this.ink); for (const i of this.ink) i.onBeforeRender = () => {}; this.ink.forEach(i => i.visible = g.uToon.value > .5); gfx.scene.add(this.grp); this.J = J;
   }
-  // how close they are to the camera decides how fine a copy is drawn. rough: for a shadow, or a picture in the water
-  detail(d) { const k = d < 11 ? 'fine' : 'mid', i = d < 5.5 ? 'fine' : 'mid'; for (const m of this.meshes) { m.geometry = m.userData[k]; m.userData.ink.geometry = m.userData['ink_' + i]; } }
+  // how many dots tall they are on the screen decides how fine a copy is drawn: nobody can see thirty thousand triangles in a hundred dots. rough: for a shadow, or a picture in the water
+  detail(d, h = 880) { const at = Math.min(11, h * .0125), k = d < at ? 'fine' : 'mid', i = d < at * .5 ? 'fine' : 'mid'; if (this.dk === k + i) return; this.dk = k + i; for (const m of this.meshes) { m.geometry = m.userData[k]; m.userData.ink.geometry = m.userData['ink_' + i]; } }
   rough(on) { for (const m of this.meshes) if (on) { m.userData.was = m.geometry; m.geometry = m.userData.rough; } else m.geometry = m.userData.was || m.geometry; }
   // a copy of this body, frozen exactly as it stood
   ghost() {

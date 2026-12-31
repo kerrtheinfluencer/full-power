@@ -2,11 +2,13 @@
 // When it's too few the picture gets smaller, but only for as long as that helps: if going down to less than half the dots changes nothing, the size was never the trouble,
 // so the sharp picture comes straight back and the extras go instead, one at a time. A sudden stumble gives way at once and is forgotten as quickly.
 export class Pace {
-  constructor({ tiers, touch, tier, k, lite = () => 0, extras = () => {} }) { Object.assign(this, { T: tiers, tier, k, lite, extras, up: touch ? 2 : 3, goal: 16.7, cool: 90, n: 0, sum: 0, good: 0, top: 1, raised: 0, from: null, steps: 0, hold: 0, crash: null, burnt: 0, lifts: 0, vain: 0, calm: 0 }); }
+  constructor({ tiers, touch, tier, k, lite = () => 0, extras = () => {} }) { Object.assign(this, { T: tiers, tier, k, lite, extras, up: touch ? 2 : 3, goal: 16.7, cool: 90, n: 0, sum: 0, good: 0, top: 1, raised: 0, from: null, steps: 0, hold: 0, crash: null, burnt: 0, lifts: 0, vain: 0, calm: 0, odd: 0 }); }
   px(k = this.k, t = this.tier) { return (this.T[t].max * k) ** 2; }
   // one picture took this long. Says whether the size has changed
   tick(ms) {
-    if (ms > 1500) { this.n = this.sum = 0; return false; } if (this.cool > 0) { this.cool -= Math.max(1, ms / 16.7); this.n = this.sum = 0; return false; } this.n++; this.sum += ms; if (this.n < 50 && (this.sum < 900 || this.n < 4)) return false;
+    if (ms > 1500) { this.n = this.sum = 0; return false; }
+    // one long gap is something being loaded, not a picture being painted. It says nothing about how big the picture ought to be
+    if (ms > 100) { if (++this.odd < 4) return false; } else this.odd = 0; if (this.cool > 0) { this.cool -= Math.max(1, ms / 16.7); this.n = this.sum = 0; return false; } this.n++; this.sum += ms; if (this.n < 50 && (this.sum < 900 || this.n < 4)) return false;
     const m = this.sum / this.n, k0 = this.k, t0 = this.tier, L = this.lite(); this.n = this.sum = 0; const set = (k, t) => { this.k = k; this.tier = t; };
     if (m > this.goal * 1.17) {
       this.good = this.calm = 0; const low = !this.tier && this.k < .60; if (this.raised) { this.top = this.k - .05; this.raised = 0; }

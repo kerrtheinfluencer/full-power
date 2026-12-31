@@ -16,10 +16,12 @@ Both phones run the whole fight and only send each other which buttons are down,
 
 A second game in the same canyon, with its own eight masters: water, fire, earth, air, lightning, lava, gravity and sound. Nothing in it is a canned move. The engine tracks every drop, flame, stone and gust, and what they do to each other: water puts fire out and carries lightning, lava sets into rock, wind bends whatever you throw, and everything falls at the speed it should.
 
-- **Hold Throw** (Hit) and the element comes to you from wherever it really is. Drag the same thumb to swing it, let go to throw. It bends the way you swung.
+- **Tap Hit** for quick hits that chain. The fourth sends them flying whichever way you’re holding. **Up** in the middle of a string knocks them into the air and takes you with them, **Down** in the air slams them into the ground, and **Dash** goes after them.
+- **Hold Hit** and the element comes to you from wherever it really is. Drag the same thumb to swing it, let go to throw. It bends the way you swung. Held all the way, it sends them flying through standing stones, rock towers and into the canyon walls.
 - **The second button** is each master's own: ice spears, a wall of stone, a whirlwind, a fissure.
 - **Guard** just as something reaches you and you catch it.
 - **Hold Up** to fly on your element.
+- **Dash** goes straight to them. Hold it to ride your element. Four hits into somebody else’s string, it breaks you out.
 - **Showdown** is one fight against the computer. **Stages** are ten fights, each harder. **Story** is five chapters of missions.
 - **With a friend** you fight each other, or take on the story's missions side by side.
 
