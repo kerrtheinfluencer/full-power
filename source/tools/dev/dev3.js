@@ -1,4 +1,4 @@
-import { Game, ST, EV, BTN, pack } from './game.js'; Object.assign(window, { ST, EV, BTN, pack });
+import { Game, ST, EV, BTN, pack } from '../../src/game.js'; Object.assign(window, { ST, EV, BTN, pack });
 window.boot = async (w, h, q) => { const cv = document.createElement('canvas'); document.body.style.margin = 0; document.body.append(cv); const g = window.g = new Game(cv, { keep: true, ...q }); g.G.size(w, h); await g.load(); return true; };
 // run without drawing until something happens, then draw frame by frame
 window.go = (o) => { const g = window.g; g.start(o); window.log = []; window.logAll = []; g.hook = e => { window.log.push(e.k); window.logAll.push([g.w.frame, e.k, e.a, e.p, e.q]); }; if (o.skip) { g.sim.x.cheat(0, 4, 0); } return 1; };

@@ -82,10 +82,13 @@ Once it has loaded, the game also opens without a connection.
 | `source/src/link.js`, `duel.js`, `online.js` | Playing a friend: finding each other, keeping both phones in the same fight, who's ready |
 | `source/src/hall.js`, `meet.js` | Playing online: who has the game open, finding a fight, challenges |
 | `source/tools/` | Python scripts that made the ground, rocks, fighters and textures |
+| `source/tools/dev/` | Browser inspection harnesses used by the checks in `source/test/` |
 | `source/tools/sounds.py`, `music.py`, `fetch.py` | The sound effects and the music. `fetch.py` downloads the recordings, the other two cut them, layer them and write the finished files |
 | `source/test/` | Checks for the fight and the page |
 
 To build it: install [Node](https://nodejs.org), then in `source/` run `npm install` and `npm run build`. Changing the Rust needs Rust with the `wasm32-unknown-unknown` target, then `npm run engine` before the build.
+
+`.github/workflows/pages.yml` can also build and deploy straight to GitHub Pages when you switch the repo's Pages source to **GitHub Actions**, so future releases don't have to commit built files (`game.js`, `data.bin`, `masters.bin`, etc.) to `main`.
 
 ## Credits
 
