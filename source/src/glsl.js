@@ -82,8 +82,8 @@ vec3 fxLight(vec3 rel, vec3 n){ vec3 s=vec3(0.); for(int i=0;i<NL;i++){ if(uLC[i
 
 // the sharp shadow each fighter throws, on themselves and on whatever is under them
 export const SHADOW = /* glsl */`
-uniform highp sampler2DShadow tShad; uniform mat4 uShM[2]; uniform vec4 uShOn; uniform vec4 uFt[2]; uniform vec2 uFtR;
+uniform highp sampler2DShadow tShad; uniform mat4 uShM[2]; uniform vec4 uShOn; uniform vec4 uFt[4]; uniform vec4 uFtR;
 float shadowTile(vec3 rel, int k){ if(uShOn[k]<=0.) return 1.; vec4 q=uShM[k]*vec4(rel,1.); vec3 p=q.xyz*.5+.5; if(p.x<.01||p.y<.01||p.x>.99||p.y>.99||p.z>1.) return 1.; p.x=(p.x+float(k))*.5; vec2 e=vec2(.5,1.)/uShOn.w; float s=0.; s+=texture(tShad,p+vec3(e.x*.6,e.y*.6,0.)); s+=texture(tShad,p+vec3(-e.x*.6,e.y*.6,0.)); s+=texture(tShad,p+vec3(e.x*.6,-e.y*.6,0.)); s+=texture(tShad,p+vec3(-e.x*.6,-e.y*.6,0.)); return s*.25; }
 // light left on the ground: the real shadow, and the dark patch right under the feet that says how high they are
-vec2 under(vec3 rel){ if(dot(rel,rel)>62500.) return vec2(1.); float s=min(shadowTile(rel,0),shadowTile(rel,1)), b=1.; for(int k=0;k<2;k++){ if(uShOn[k]<=0.) continue; float r=length((rel-uFt[k].xyz)*vec3(1.,.4,1.))/max(uFtR[k],.05); b*=1.-uFt[k].w*smoothstep(1.,.35,r); } return vec2(s,b); }
+vec2 under(vec3 rel){ if(dot(rel,rel)>62500.) return vec2(1.); float s=min(shadowTile(rel,0),shadowTile(rel,1)), b=1.; for(int k=0;k<4;k++){ if(uFt[k].w<.004) continue; float r=length((rel-uFt[k].xyz)*vec3(1.,.4,1.))/max(uFtR[k],.05); b*=1.-uFt[k].w*smoothstep(1.,.35,r); } return vec2(s,b); }
 `;

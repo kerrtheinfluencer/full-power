@@ -12,6 +12,17 @@ Press **Play a friend** and send them the link. They open it on any phone, table
 
 Both phones run the whole fight and only send each other which buttons are down, so your own moves never wait for the network. They find each other through public message boards, with everything locked by the code in the link, then talk directly. Some mobile networks don't allow that, and then the buttons go through the boards instead, which feels slower.
 
+## Elements
+
+A second game in the same canyon, with its own eight masters: water, fire, earth, air, lightning, lava, gravity and sound. Nothing in it is a canned move. The engine tracks every drop, flame, stone and gust, and what they do to each other: water puts fire out and carries lightning, lava sets into rock, wind bends whatever you throw, and everything falls at the speed it should.
+
+- **Hold Throw** (Hit) and the element comes to you from wherever it really is. Drag the same thumb to swing it, let go to throw. It bends the way you swung.
+- **The second button** is each master's own: ice spears, a wall of stone, a whirlwind, a fissure.
+- **Guard** just as something reaches you and you catch it.
+- **Hold Up** to fly on your element.
+- **Showdown** is one fight against the computer. **Stages** are ten fights, each harder. **Story** is five chapters of missions.
+- **With a friend** you fight each other, or take on the story's missions side by side.
+
 ## Full screen
 
 - **Android and computers:** press **Full screen** on the first screen, or in the pause menu.
@@ -36,6 +47,7 @@ Once it has loaded, the game also opens without a connection.
 - **Hit** punches the moment you press it. Keep it held and the punch turns into a wind up, which breaks a block.
 - **The hit that sends them flying slows time down.** For most of a second you choose where they go: swipe any way with either thumb, push the stick, or press Up or Down. Leave it level and they fly straight, through whatever stands in the way. If the arrow has the name of a place over it, the hit will carry the fight there.
 - Then it's up to you. **Dash** goes after them. Once you're beside them time all but stops, and you have two seconds to press **Hit**. The longer you hold off the harder it lands, but they get one chance to slip away. **Blast** shoots them out of the air. **Hit** gathers power where you stand. Or leave them to it.
+- When a hit carries the fight somewhere new, you go after them: off the ground, through the clouds or out over the sea, and down beside them.
 - If somebody comes after you, press **Guard** once, just before they swing, to slip away.
 - Whoever is flying smashes through what they meet, or slams into it and bounces off toward the next thing.
 - In the middle of a combo, **Up** ends it by kicking them into the air and **Down** by slamming them.
@@ -53,8 +65,9 @@ Once it has loaded, the game also opens without a connection.
 
 | | |
 |---|---|
-| `index.html`, `game.js`, `data.bin`, `art/`, icons, `manifest.json`, `sw.js` | The finished game, as the web page serves it. These are built from `source/`, so change that instead |
+| `index.html`, `game.js`, `data.bin`, `masters.bin`, `art/`, icons, `manifest.json`, `sw.js` | The finished game, as the web page serves it. These are built from `source/`, so change that instead |
 | `source/rust/sim.rs` | The fight itself, in Rust: movement, hits, blocks, powers, the computer's fighters |
+| `source/rust/elem.rs` | The element game's physics, in Rust: water, fire, stone, air, people and what they do to each other |
 | `source/src/` | Everything you see and hear, in JavaScript with Three.js |
 | `source/src/link.js`, `duel.js`, `online.js` | Playing a friend: finding each other, keeping both phones in the same fight, who's ready |
 | `source/tools/` | Python scripts that made the ground, rocks, fighters and textures |
