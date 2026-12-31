@@ -1,4 +1,4 @@
-// The element game on its own, a step at a time.
+import { view } from './view.js'; window.VIEW_ = view; // The element game on its own, a step at a time.
 import { Game, ST, EV, BTN } from './game.js'; import { Elem, packE, ES, EX } from './elem.js'; import { LORDS, LORDER } from './lords.js'; window.LORDS_ = LORDS; window.LORDER_ = LORDER; Object.assign(window, { ST, EV, BTN, packE, ES, EX });
 window.boot = async (w, h, q, who) => { const cv = document.createElement('canvas'); document.body.style.margin = 0; document.body.append(cv); const g = window.g = new Game(cv, { keep: true, ...q }); g.G.size(w, h); await g.load(); who.forEach((id, i) => g.pick(i, id, 'anime', true)); g.start({ seed: 3, ai0: 0, ai1: 0 }); g.sim.x.cheat(0, 4, 0); g.frame(1 / 60, () => [0, 0]); g.el = new Elem(g); return true; };
 window.open_ = (who, o) => { const e = window.g.el, L = window.LORDER_; e.open({ ...o, who: who.map((w, i) => w && { id: L.find(k => window.LORDS_[k].el === w.el), ...w }) }); e.x.el_cheat(0, 8, o.phase ?? 1); e.read(); window.log = []; e.hook = q => window.log.push(q.k); return 1; };

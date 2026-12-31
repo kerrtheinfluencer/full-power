@@ -1,6 +1,6 @@
 // The element game as the player meets it: picking a master, a fight against the computer, ten stages, the story, and what's on the screen while it lasts.
 // src/elem.js runs and draws the fight itself. main.js lends its panels, bars, buttons and ears through C.
-import { Elem, packE, ES, EX, GOAL, BYEL, QUICK } from './elem.js'; import { LORDS, LORDER } from './lords.js'; import { JOBS, SPOT_OF, PLACES, PLACE_IDS, STAGES, STORY, CHAPTERS, END, stageFor, missionFor, climbPlan, questPlan, pairPlan, layout } from './tale.js'; import { ears } from './ears.js';
+import { view } from './view.js'; import { Elem, packE, ES, EX, GOAL, BYEL, QUICK } from './elem.js'; import { LORDS, LORDER } from './lords.js'; import { JOBS, SPOT_OF, PLACES, PLACE_IDS, STAGES, STORY, CHAPTERS, END, stageFor, missionFor, climbPlan, questPlan, pairPlan, layout } from './tale.js'; import { ears } from './ears.js';
 const cl = (x, a, b) => Math.max(a, Math.min(b, x)), css = c => { const m = Math.max(...c); return `rgb(${c.map(x => Math.round(255 * Math.min(1, .38 + .62 * x / m))).join()})`; }, cap = s => s[0].toUpperCase() + s.slice(1), clock = s => `${s / 60 | 0}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 
 export function makeShow(C) {
@@ -69,7 +69,7 @@ export function makeShow(C) {
   S.grab = (id, x, y) => { sw.on = true; sw.id = id; sw.o = [x, y]; sw.x = sw.y = 0; }; S.sweep = (id, x, y) => { if (sw.id !== id) return; const R = 74; let dx = x - sw.o[0], dy = y - sw.o[1]; const l = Math.hypot(dx, dy); if (l > R) { sw.o[0] += dx * (1 - R / l); sw.o[1] += dy * (1 - R / l); dx *= R / l; dy *= R / l; } sw.x = dx / R; sw.y = -dy / R; }; S.drop = id => { if (sw.id !== id && id != null) return; sw.on = false; sw.id = null; sw.keepFor = 8; };
   S.read = bits => {
     const w = inp, right = bits & 1 && (Math.abs(w.grx) + Math.abs(w.gry)) > 0; if (right) bits &= ~(w.gb & 96); if (!sw.on && sw.keepFor > 0 && --sw.keepFor === 0) sw.x = sw.y = 0; const ax = cl(sw.x + w.ax + (bits & 1 ? w.grx : 0), -1, 1), ay = cl(sw.y + w.ay + (bits & 1 ? w.gry : 0), -1, 1);
-    const me = packE(bits, cl(w.x + w.kx + w.gx, -1, 1), cl(w.y + w.ky + w.gy, -1, 1), ax, ay), L = [0, 0, 0, 0]; L[E().me] = me; return L;
+    const me = packE(bits, ...view.steer(cl(w.x + w.kx + w.gx, -1, 1), cl(w.y + w.ky + w.gy, -1, 1)).map(v => cl(v, -1, 1)), ax, ay), L = [0, 0, 0, 0]; L[E().me] = me; return L;
   };
   S.hands = play => S.at !== 'fight' && E()?.on ? demo : play;
 

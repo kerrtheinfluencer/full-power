@@ -12,22 +12,30 @@ void main(){ vec3 rel=p0.xyz, vel=p1.xyz; vK=p0.w; vSd=p2.x; vHot=p1.w; vLife=p2
 const ADD = COMMON + /* glsl */`in vec2 vQ; flat in float vK,vSd,vHot,vLife,vSp; flat in vec2 vDir; in vec3 vR; out vec4 o; uniform sampler3D tN3; uniform float uTime;
 void main(){ float r=dot(vQ,vQ); if(r>1.) discard; float w=(1.-r)*(1.-r); o=vec4(0.);
   if(vK<1.5){ float n=texture(tN3,vec3(vQ.x*.62+vSd*7.1,vQ.y*.17+vSd*3.3,vSd)).g; o.r=w*(.70+.62*n); o.a=w*smoothstep(4.,24.,vSp); }
-  else if(vK<2.5){ vec2 q=vQ; q.x*=1.+.55*max(q.y,0.); float w2=max(1.-dot(q,q),0.); o.g=w2*w2*.42*mix(1.25,.30,sat(q.y*.6+.5))*smoothstep(150.,900.,vHot)*smoothstep(0.,.30,vLife); }
+  else if(vK<2.5){ vec2 q=vQ; q.x*=1.+.55*max(q.y,0.); float w2=max(1.-dot(q,q),0.); o.g=w2*w2*.42*mix(1.25,.30,sat(q.y*.6+.5))*smoothstep(150.,900.,vHot)*smoothstep(0.,.30,vLife); o.a=o.g*min(length(vR),60.)/32.; }
   else { float n=texture(tN3,vec3(vQ*.40+vSd*5.,vSd)).g; o.b=w*(.75+.5*n); } }`;
 // the surface itself
 const SKIN = COMMON + ATMO + SKYREAD + FXLIGHT + /* glsl */`in vec2 vQ; flat in float vK,vSd,vHot,vLife,vSp; flat in vec2 vDir; in vec3 vR; out vec4 o; uniform sampler2D tMat; uniform vec2 uRes,uPx; uniform vec4 uMood; uniform mat4 viewMatrix; uniform float uPpm; uniform sampler3D tN3; in vec3 vP;
 vec4 at(vec2 uv){ return texture(tMat,uv); }
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec4 m=at(uv); int k=vK<1.5?0:vK<2.5?1:2; float d=m[k]; float th=.40; vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]), Z=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]); vec3 wp=vP+uCam; vec2 wq=vec2(dot(wp,X),dot(wp,Y));
-  if(k==1){ // fire. Two slow swirls push the finer noise about, so it licks and folds as it climbs. Bright and nearly white where there's a lot of it, then yellow, orange, and a thin deep red as it lets go.
-    // It has to stand out against bright sand, so the colour is deep and nearly solid, and only the heart of it is pale
-    if(d<.015) discard; float up=uTime; vec2 w1=texture(tN3,vec3(wq*vec2(.30,.20)-vec2(0.,up*.42),up*.10)).rg-.5, w2=texture(tN3,vec3(wq*vec2(.85,.50)+vec2(.37,-up*1.05),up*.19+.5)).rg-.5; vec2 fq=wq+w1*vec2(1.5,.7)+w2*vec2(.55,.35);
-    // the shape itself is bent by the same swirls, which is what tears the outline into tongues
-    float zz=max(length(vR),.5); vec2 pm=uPx*uPpm/zz; vec2 u2=uv+(w1*vec2(1.35,2.0)+w2*vec2(.85,1.7))*pm; d=at(u2).g; if(d<.015) discard;
-    float n1=texture(tN3,vec3(fq.x*1.05,fq.y*.36-up*1.25,up*.22)).g, n2=texture(tN3,vec3(fq.x*2.6+.3,fq.y*.90-up*2.5,up*.36)).g, fil=1.-abs(n1*2.-1.); float n=n1*.6+n2*.4;
-    vec2 e0=uPx*2.5; vec2 g0=vec2(at(u2+vec2(e0.x,0.)).g-at(u2-vec2(e0.x,0.)).g,at(u2+vec2(0.,e0.y)).g-at(u2-vec2(0.,e0.y)).g); float upw=-g0.y/(length(g0)+.02+d*.02);
-    float t=1.-exp(-d*.16), h=t*1.62-(n-.12)*mix(1.15,3.0,smoothstep(-.8,.7,upw))*(1.-t*.30); if(h<.03) discard;
-    float q=sat(h*.62+(fil-.72)*.85); vec3 c=mix(vec3(.42,.012,.005),vec3(1.35,.075,.010),smoothstep(.02,.16,q)); c=mix(c,vec3(2.15,.30,.014),smoothstep(.14,.34,q)); c=mix(c,vec3(2.7,.74,.030),smoothstep(.34,.58,q)); c=mix(c,vec3(3.0,1.55,.12),smoothstep(.60,.80,q)); c=mix(c,vec3(3.4,2.6,.80),smoothstep(.84,1.,q));
-    float a=smoothstep(.03,.12,h); c=mix(c,c*uMood.rgb+uMood.rgb*.05,uMood.a*.4); o=vec4(c*a,a*mix(.74,.97,smoothstep(.05,.4,q))); return; }
+  if(k==1){ // fire, with an inside. It looks up real places in the air, so it has sides, and you see round them when you move round it
+    if(d<.015) discard; float up=uTime; vec2 w1=texture(tN3,vec3(wq*vec2(.30,.20)-vec2(0.,up*.42),up*.10)).rg-.5, w2=texture(tN3,vec3(wq*vec2(.85,.50)+vec2(.37,-up*1.05),up*.19+.5)).rg-.5;
+    float far=length(vP); vec2 pm=uPx*uPpm/max(far,.5); vec2 u2=uv+(w1*vec2(1.35,2.0)+w2*vec2(.85,1.7))*pm; vec4 m2=at(u2); d=m2.g; if(d<.015) discard;
+    vec2 e0=uPx*2.5; vec2 g0=vec2(at(u2+vec2(e0.x,0.)).g-at(u2-vec2(e0.x,0.)).g,at(u2+vec2(0.,e0.y)).g-at(u2-vec2(0.,e0.y)).g); float upw=smoothstep(-.8,.7,-g0.y/(length(g0)+.02+d*.02));
+    // how far off the middle of it is, and how thick it is there
+    float mid=clamp(m2.a/m2.g*32.,far-1.6,far+1.6), t=1.-exp(-d*.16), half_=clamp(sqrt(d)*.36,.16,1.35), jit=(ign(gl_FragCoord.xy)-.5)*.16; vec3 V=vP/far;
+    // walk in until the flame is thick enough to stop at. That's its skin, and it has a shape: which way it faces decides its colour
+    vec3 hit=vec3(0.), P0=vec3(0.); float got=0., last=-1., ds=0., deep=0.;
+    for(int i=0;i<7;i++){ float s=(float(i)+.5+jit)/3.5-1.; vec3 p=uCam+V*(mid+s*half_); p.xz+=w1*.7; float n=textureLod(tN3,vec3(p.x*.62,p.y*.30-up*.92,p.z*.62),0.).g*.66+textureLod(tN3,vec3(p.x*1.45+.3,p.y*.72-up*2.05,p.z*1.45),0.).g*.34;
+      float den=t*(1.-s*s*.9)*1.95-(n-.14)*mix(1.25,2.9,upw)*(1.-t*.22)-.10; float in_=step(.0,den), now=in_*(1.-got); float bk=now*sat(den/max(den-last,.001))*.2857; hit+=now*(p-V*bk*half_); ds+=now*(s-bk); got+=now; deep+=max(den,0.)*.2857; last=mix(den,last,got*(1.-now)); }
+    if(got<.5) discard;
+    #define FN(q) textureLod(tN3,vec3((q).x*.62,(q).y*.30-up*.92,(q).z*.62),0.).g
+    float n0=FN(hit); const float E=.24; vec3 gr=vec3(FN(hit+vec3(E,0.,0.)),FN(hit+vec3(0.,E*1.5,0.)),FN(hit+vec3(0.,0.,E)))-n0; vec2 gs=g0/(length(g0)+d*.10+.04);
+    vec3 Nf=normalize(gr*3.4-(X*gs.x+Y*gs.y)*.85-V*(.42-ds*.35)); float face=sat(dot(Nf,-V)), low=sat(.5-Nf.y*.62), side=sat(dot(Nf,normalize(X*.55+Y*.45-V*.35)));
+    // facing you and thick: yellow. Turned away: orange, then red, then nearly black red at the very rim. Undersides catch the heat from below
+    float q=sat(.06+face*.50+low*.24*face+side*.16+min(deep,1.3)*.30-(n0-.40)*.45-.20);
+    vec3 c=mix(vec3(.34,.012,.008),vec3(1.25,.085,.012),smoothstep(.04,.22,q)); c=mix(c,vec3(2.35,.40,.018),smoothstep(.20,.42,q)); c=mix(c,vec3(3.0,1.12,.05),smoothstep(.42,.64,q)); c=mix(c,vec3(3.4,2.15,.32),smoothstep(.66,.84,q)); c=mix(c,vec3(4.0,3.4,1.6),smoothstep(.88,1.,q));
+    float a=mix(.80,.98,smoothstep(.05,.45,deep)); c=mix(c,c*uMood.rgb+uMood.rgb*.05,uMood.a*.4); o=vec4(c*a,a); return; }
   if(d<th) discard;
   float z=max(length(vR),.5); vec2 e=uPx*1.5; float ppm=uPpm/z; vec2 g=vec2(at(uv+vec2(e.x,0.))[k]-at(uv-vec2(e.x,0.))[k],at(uv+vec2(0.,e.y))[k]-at(uv-vec2(0.,e.y))[k])/3.*ppm; vec3 c; float a=1.;
   vec3 n=normalize(vec3(-g*.20/(.55+d*.30),1.)), N=normalize(X*n.x+Y*n.y+Z*n.z), V=normalize(vR), L=normalize(uSun); float nl=dot(N,L), edge=smoothstep(th+.34,th+.10,d); vec3 rf=reflect(V,N); float fr=.06+.94*pw(1.-max(dot(-V,N),0.),4.);
