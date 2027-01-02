@@ -8,6 +8,7 @@ export const CLEARFS = COMMON + /* glsl */`
 #define SHARPK 9.
 #define HOTC .72
 #define HOTN .7
+#define BODYN 1.1
 #define STILLK 1.
 #define NMAX 10.
 in vec2 vUv; out vec4 o; uniform highp sampler2D tC,tD,tH; uniform vec4 uIn; uniform vec2 uJ, uOut; uniform mat4 uNow, uPrev; uniform vec3 uMove; uniform vec4 uWho[4]; uniform vec3 uWent[4]; uniform float uKeep;
@@ -31,7 +32,7 @@ void main(){ vec2 ip=vUv*uIn.xy; ivec2 c0=ivec2(floor(ip+uJ)), hi=ivec2(uIn.xy)-
   // it can only be something that this picture could still be. The quicker it moves, the less it's believed
   float still_=1.-sat(fast*.35), g=mix(.95,1.5,still_); vec3 wd=sg*still_*STILLK, a=max(lo-wd,m1-sg*g-wd), b=min(up+wd,m1+sg*g+wd); a=min(a,cur); b=max(b,cur); vec3 mid=(a+b)*.5, ext=(b-a)*.5+vec3(.002,.001,.001), v=hist-mid, r=abs(v/ext); float mx=max(r.x,max(r.y,r.z)); vec3 kept=mx>1.?mid+v/mx:hist; float off=sat((mx-1.)*.35)*sat(length(hist-kept)*14.);
   // people bend in ways nobody has told it about, so for them, and for whatever isn't what it was, it goes mostly by what it sees now
-  float hot=max(off,sat((who-.05)*6.)), cf=mix(near_,HOTC,hot), n=min(hc.a,mix(NMAX,5.,sat(fast*.10))); n=mix(n*(1.-.75*off),min(n,HOTN),hot)+cf; float al=clamp(cf/max(n,.001),.02,1.); vec3 c=mix(kept,cur,al); c=rg(c); if(odd(c.x)||odd(c.y)||odd(c.z)) c=rg(cur); o=vec4(clamp(c,0.,1.),n); }`;
+  float body=sat((who-.05)*6.), cf=mix(mix(near_,.45+.35*near_,body),HOTC,off), n=min(hc.a,mix(NMAX,5.,sat(fast*.10))); n=mix(n,min(n,BODYN),body); n=mix(n,min(n,HOTN),off)+cf; float al=clamp(cf/max(n,.001),.02,1.); vec3 c=mix(kept,cur,al); c=rg(c); if(odd(c.x)||odd(c.y)||odd(c.z)) c=rg(cur); o=vec4(clamp(c,0.,1.),n); }`;
 export class Clear {
   constructor(G, pass) { this.G = G; this.n = 0; this.cold = true; this.J = new T.Vector2(); const m = () => new T.Matrix4(), v3 = () => new T.Vector3(), v4 = () => new T.Vector4(); this.vp = m(); this.now = m(); this.was = null; this.cw = null; this.at = [null, null, null, null]; this.rt = null;
     this.p = pass(CLEARFS, { tC: { value: null }, tD: { value: null }, tH: { value: null }, uIn: { value: v4() }, uJ: { value: this.J }, uOut: { value: new T.Vector2() }, uNow: { value: m() }, uPrev: { value: m() }, uMove: { value: v3() }, uWho: { value: [0, 1, 2, 3].map(v4) }, uWent: { value: [0, 1, 2, 3].map(v3) }, uKeep: { value: 0 } }); this.fwd = [0, 0, 1]; }

@@ -6,13 +6,13 @@ export const ACTS = [['hit', 1, 'Hit'], ['blast', 2, 'Blast'], ['dash', 4, 'Dash
 // flying: the right stick, or up and down on the D-pad when the left stick is doing the steering
 const RISE = { up: ['a3-', 12], down: ['a3+', 13] };
 // a button is a number; a trigger that reports itself as an axis is "a5+" or "a5-"
-const STD = { hit: [2], blast: [3], dash: [0], guard: [1, 5, 7], ult: [4, 6], start: [9] };
+const STD = { hit: [2], blast: [3], dash: [0], guard: [1, 7], fist: [5], ult: [4, 6], start: [9] };
 const RAW = p => {
   const n = p.buttons.length, a = p.axes.length, id = p.id; if (p.mapping === 'standard') return STD;
-  if (SONY.test(id)) return a >= 10 ? { hit: [0], dash: [1], guard: [2, 5, 7], blast: [3], ult: [4, 6], start: [9] } : { dash: [0], guard: [1, 5, 7], blast: [2], hit: [3], ult: [4, 6], start: [9] };
-  if (NIN.test(id)) return { dash: [0], guard: [1, 5, 7], hit: [2], blast: [3], ult: [4, 6], start: [9] };
-  if (XB.test(id) && n <= 11) return { hit: [2], blast: [3], dash: [0], guard: [1, 5, 'a5+'], ult: [4, 'a2+'], start: [7] };
-  if (OLD.test(id)) return { blast: [0], guard: [1, 5, 7], dash: [2], hit: [3], ult: [4, 6], start: [9] };
+  if (SONY.test(id)) return a >= 10 ? { hit: [0], dash: [1], guard: [2, 7], fist: [5], blast: [3], ult: [4, 6], start: [9] } : { dash: [0], guard: [1, 7], fist: [5], blast: [2], hit: [3], ult: [4, 6], start: [9] };
+  if (NIN.test(id)) return { dash: [0], guard: [1, 7], fist: [5], hit: [2], blast: [3], ult: [4, 6], start: [9] };
+  if (XB.test(id) && n <= 11) return { hit: [2], blast: [3], dash: [0], guard: [1, 'a5+'], fist: [5], ult: [4, 'a2+'], start: [7] };
+  if (OLD.test(id)) return { blast: [0], guard: [1, 7], fist: [5], dash: [2], hit: [3], ult: [4, 6], start: [9] };
   return n < 8 ? { hit: [0], dash: [1], blast: [2], guard: [3], ult: [4], start: [n - 1] } : STD;
 };
 const dead = v => Math.abs(v) < .24 ? 0 : v;
@@ -36,7 +36,7 @@ export class Pads {
   // called every frame: follows whichever controller was touched last
   poll(t) {
     const L = this.list(); let best = null; for (const p of L) { const m = this.map(p), s = this.stick(p, m); let hot = Math.hypot(...s) > .5; if (!hot) for (const b of p.buttons) if ((typeof b === 'object' ? b.value || +b.pressed : b) > .5) { hot = true; break; } if (hot) { best = p; if (p.index === this.i) break; } }
-    if (best) { this.i = best.index; this.seen = true; } const p = L.find(q => q.index === this.i) || null; this.pad = p; const o = { x: 0, y: 0, rx: 0, ry: 0, dy: 0, b: 0, start: false, ok: false, back: false, hot: !!best }; if (p) { const m = this.map(p); [o.x, o.y] = this.stick(p, m); if (p.mapping === 'standard' && p.axes.length > 3) { o.rx = Math.abs(p.axes[2]) > .2 ? p.axes[2] : 0; o.ry = Math.abs(p.axes[3]) > .2 ? -p.axes[3] : 0; } for (const [k, bit] of ACTS) if (this.any(p, m[k])) o.b |= bit; if (p.mapping === 'standard' && p.axes.length > 1 && !m.right) { if (this.any(p, RISE.up)) o.b |= 32; else if (this.any(p, RISE.down)) o.b |= 64; } else if (m.fly) { if (this.any(p, m.fly)) o.b |= 32; else if (this.any(p, m.drop)) o.b |= 64; } o.dy = p.mapping === 'standard' ? this.val(p, 12) - this.val(p, 13) : 0; o.start = this.any(p, m.start); const nin = NIN.test(p.id) && p.mapping === 'standard', c = this.maps.get(this.key(p)); o.ok = c ? !!(o.b & 1) || !!(o.b & 4) : p.mapping === 'standard' ? this.any(p, [nin ? 1 : 0]) : !!(o.b & 4); o.back = c ? !!(o.b & 8) : p.mapping === 'standard' ? this.any(p, [nin ? 0 : 1]) : !!(o.b & 8); }
+    if (best) { this.i = best.index; this.seen = true; } const p = L.find(q => q.index === this.i) || null; this.pad = p; const o = { x: 0, y: 0, rx: 0, ry: 0, dy: 0, b: 0, start: false, ok: false, back: false, hot: !!best }; if (p) { const m = this.map(p); [o.x, o.y] = this.stick(p, m); if (p.mapping === 'standard' && p.axes.length > 3) { o.rx = Math.abs(p.axes[2]) > .2 ? p.axes[2] : 0; o.ry = Math.abs(p.axes[3]) > .2 ? -p.axes[3] : 0; } for (const [k, bit] of ACTS) if (this.any(p, m[k])) o.b |= bit; if (m.fist && this.any(p, m.fist)) o.b |= 128; if (p.mapping === 'standard' && p.axes.length > 1 && !m.right) { if (this.any(p, RISE.up)) o.b |= 32; else if (this.any(p, RISE.down)) o.b |= 64; } else if (m.fly) { if (this.any(p, m.fly)) o.b |= 32; else if (this.any(p, m.drop)) o.b |= 64; } o.dy = p.mapping === 'standard' ? this.val(p, 12) - this.val(p, 13) : 0; o.start = this.any(p, m.start); const nin = NIN.test(p.id) && p.mapping === 'standard', c = this.maps.get(this.key(p)); o.ok = c ? !!(o.b & 1) || !!(o.b & 4) : p.mapping === 'standard' ? this.any(p, [nin ? 1 : 0]) : !!(o.b & 4); o.back = c ? !!(o.b & 8) : p.mapping === 'standard' ? this.any(p, [nin ? 0 : 1]) : !!(o.b & 8); }
     const q = this.prev; o.startNow = o.start && !q.start; o.okNow = o.ok && !q.ok; o.backNow = o.back && !q.back; const oy = o.y || o.dy || 0, d = Math.abs(o.x) > .55 || Math.abs(oy) > .55 ? Math.abs(o.x) > Math.abs(oy) ? (o.x > 0 ? 'right' : 'left') : oy > 0 ? 'up' : 'down' : null; o.dir = null; if (d !== this.d) { this.d = d; this.dt = t + 360; o.dir = d; } else if (d && t > this.dt) { this.dt = t + 130; o.dir = d; } this.prev = o; return this.now = o;
   }
   // what's printed on the button
