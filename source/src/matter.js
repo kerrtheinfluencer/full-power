@@ -16,7 +16,8 @@ void main(){ float r=dot(vQ,vQ); if(r>1.) discard; float w=(1.-r)*(1.-r); o=vec4
   else { float n=texture(tN3,vec3(vQ*.40+vSd*5.,vSd)).g; o.b=w*(.75+.5*n); } }`;
 // the surface itself
 const SKIN = COMMON + ATMO + SKYREAD + FXLIGHT + /* glsl */`in vec2 vQ; flat in float vK,vSd,vHot,vLife,vSp; flat in vec2 vDir; in vec3 vR; out vec4 o; uniform sampler2D tMat; uniform vec2 uRes,uPx; uniform vec4 uMood; uniform mat4 viewMatrix; uniform float uPpm; uniform sampler3D tN3; in vec3 vP;
-vec4 at(vec2 uv){ return texture(tMat,uv); }
+uniform vec2 uMs;
+vec4 at(vec2 uv){ return texture(tMat,min(uv,1.-uPx*.5)*uMs); }
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec4 m=at(uv); int k=vK<1.5?0:vK<2.5?1:2; float d=m[k]; float th=.40; vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]), Z=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]); vec3 wp=vP+uCam; vec2 wq=vec2(dot(wp,X),dot(wp,Y));
   if(k==1){ // fire, with an inside. It looks up real places in the air, so it has sides, and you see round them when you move round it
     if(d<.015) discard; float up=uTime; vec2 w1=texture(tN3,vec3(wq*vec2(.30,.20)-vec2(0.,up*.42),up*.10)).rg-.5, w2=texture(tN3,vec3(wq*vec2(.85,.50)+vec2(.37,-up*1.05),up*.19+.5)).rg-.5;
@@ -82,7 +83,7 @@ class Wind {
 export class Matter {
   constructor(G, W, sim) {
     this.G = G; this.W = W; this.sim = sim; const x = this.x = sim.x, N = this.N = x.el_at(12), sc = G.scene, g = G.g; this.K = x.el_at(13);
-    const f = this.f = G.halfFloat ?? T.HalfFloatType; this.rt = new T.WebGLRenderTarget(4, 4, { format: T.RGBAFormat, type: f, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }); const u = this.u = { ...g, tMat: { value: this.rt.texture }, uPx: { value: new T.Vector2() }, uPpm: { value: 1 } };
+    const f = this.f = G.halfFloat ?? T.HalfFloatType; this.rt = new T.WebGLRenderTarget(4, 4, { format: T.RGBAFormat, type: f, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }); const u = this.u = { ...g, tMat: { value: this.rt.texture }, uPx: { value: new T.Vector2() }, uMs: { value: new T.Vector2(1, 1) }, uPpm: { value: 1 } };
     const mat = (vs, fs, o = {}) => raw({ glslVersion: T.GLSL3, uniforms: u, vertexShader: COMMON + vs, fragmentShader: fs, defines: { SKYK: '1.0' }, ...o });
     const q = this.q = quad(N), l = this.l = quad(N); this.skin = new T.Mesh(q.g, mat(VS, SKIN, { ...over, depthWrite: true })); this.skin.frustumCulled = false; this.skin.renderOrder = 62; sc.add(this.skin);
     this.sum = new T.Mesh(q.g, mat(VS, ADD, { transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation })); this.sum.frustumCulled = false; this.ss = new T.Scene(); this.ss.add(this.sum);
@@ -114,5 +115,5 @@ export class Matter {
     for (const b of this.ride || []) { const s = this.rocks[2], o = s.n++ * 4, [p, q, z] = s.at.map(t => t.array); p[o] = b[0] - c.x; p[o + 1] = b[1] - .16 - c.y; p[o + 2] = b[2] - c.z; p[o + 3] = .37; const t = b[3]; q.set([Math.sin(t * 1.7) * .035, Math.sin(b[4] * .5) * .7, Math.cos(t * 1.3) * .035, Math.cos(b[4] * .5) * .7], o); z.set([.92, .22, .80, b[5]], o); }
     for (const s of sets) { s.g.instanceCount = s.n; s.m.visible = s.n > 0; if (s.n) for (const a of s.at) a.needsUpdate = true; } }
   // before the picture is drawn: add it all up
-  add() { if (!this.on || !this.n) return; const { r, cam } = this.G, w = Math.max(8, this.G.w >> 1), h = Math.max(8, this.G.h >> 1); if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h); this.u.uPx.value.set(1 / w, 1 / h); this.u.uPpm.value = h * .5 * cam.projectionMatrix.elements[5]; r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(true, false, false); r.render(this.ss, cam); }
+  add() { if (!this.on || !this.n) return; const { r, cam } = this.G, W = Math.max(8, (this.G.W || this.G.w) >> 1), H = Math.max(8, (this.G.H || this.G.h) >> 1), w = Math.min(W, Math.max(8, this.G.w >> 1)), h = Math.min(H, Math.max(8, this.G.h >> 1)), T_ = this.rt; if (T_.width !== W || T_.height !== H) T_.setSize(W, H); T_.viewport.set(0, 0, w, h); T_.scissor.set(0, 0, w, h); T_.scissorTest = w < W; this.u.uMs.value.set(w / W, h / H); this.u.uPx.value.set(1 / w, 1 / h); this.u.uPpm.value = h * .5 * cam.projectionMatrix.elements[5]; r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(true, false, false); r.render(this.ss, cam); }
 }

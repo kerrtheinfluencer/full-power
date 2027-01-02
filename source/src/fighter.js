@@ -24,7 +24,7 @@ void skin(out vec3 P, out mat3 R){ vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); ivec4 
   P=vec3(dot(a,vec4(p,1.)),dot(b,vec4(p,1.)),dot(c,vec4(p,1.))); R=transpose(mat3(a.xyz,b.xyz,c.xyz)); }
 `;
 const LIT = '#define NIGHTK .62\n' + COMMON + ATMO + SKYREAD + FXLIGHT + SHADOW + /* glsl */`
-uniform int uTile; uniform float uToon; uniform vec4 uAura; uniform vec4 uGlow; uniform float uWet, uHeat, uFlash, uFogIn; uniform vec4 uMood; uniform vec3 uGround;
+uniform int uTile; uniform float uToon; uniform vec4 uAura; uniform vec4 uGlow; uniform float uHeat, uFlash, uFogIn; uniform vec4 uCoat, uBodyP; uniform vec4 uMood; uniform vec3 uGround;
 const float SUNL=13.0;
 vec3 envSky(vec3 d, float ro){ float y=d.y; vec3 hz=skyL(normalize(vec3(d.x,max(y,0.)*.8+.10,d.z)+1e-4)), up=skyL(vec3(0.,1.,0.)); vec3 s=mix(hz,mix(hz,up,.6),ro); vec3 g=uGround; return mix(g,s,smoothstep(-.10-ro*.5,.10+ro*.5,y)); }
 vec3 shadeToon(vec3 al, vec3 n, vec3 ng, vec3 rel, float ao, float ro, float metal, float skin){
@@ -47,7 +47,13 @@ uniform float uFade,uAlt,uWay; uniform vec4 uTint, uEcho;
 #ifdef SAFE
 vec3 done(vec3 c, vec3 rel, vec3 n){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; return mix(mix(c,c*uMood.rgb,uMood.a*.75),vec3(5.),uFlash*.6); }
 #else
-vec3 done(vec3 c, vec3 rel, vec3 n){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; float nv=max(dot(n,-normalize(rel)),0.); if(uEcho.a>.01){ float q=dot(c,vec3(.25,.55,.2)), r=1.-nv, f=step(.80,fract(rel.x*1.7+rel.y*2.3+n.x*2.+n.y*3.1)); vec3 k=vec3(.030,.026,.050)*(1.+.9*q)+uEcho.rgb*(smoothstep(.52,.60,r)*.85+smoothstep(.80,.86,r)*1.7+f*.10+smoothstep(1.6,3.2,q)*.9); c=mix(c,k,uEcho.a); } c=mix(c,vec3(5.),uFlash*(.55+.45*pw(1.-nv,1.5))); c=aerial(c,rel); vec3 fg=skyL(normalize(vec3(rel.x,.35*length(rel),rel.z)))*1.25; c=mix(c,fg,uFogIn); return mix(c,c*uMood.rgb+uMood.rgb*.04,uMood.a*.75); }
+// what they're covered with: wet, mud from the feet up, frost, fire along the edges
+vec3 coat(vec3 c, vec3 rel, vec3 n, float nv){ vec3 q=rel-uBodyP.xyz; float h=q.y/uBodyP.w, L=dot(c,vec3(.3,.6,.1)), z=sin(q.x*9.+q.y*5.)*sin(q.z*8.-q.y*7.+1.3)*.5+.5, z2=sin(q.x*23.-q.y*17.)*sin(q.z*21.+q.y*13.)*.5+.5;
+  float wt=uCoat.x; c=mix(c,c*.66,wt*.8); vec3 hf=normalize(uSun-normalize(rel)); c+=vec3(.55,.75,.95)*pw(1.-nv,3.)*wt*.55+vec3(2.6,2.5,2.3)*smoothstep(.93,.985,dot(n,hf))*wt*.55*step(.35,z2);
+  float lv=uCoat.y*1.25, mu=smoothstep(lv+.06,lv-.16,h+(z-.5)*.34+(z2-.5)*.14)*step(.02,uCoat.y); c=mix(c,vec3(.34,.20,.10)*(.28+.52*L)*(.75+.5*z2),mu*.93);
+  float fr=uCoat.z*(.30+.70*smoothstep(.35,.75,z*.6+z2*.4+n.y*.25)); c=mix(c,vec3(.95,1.55,1.95)*(.42+.34*L),fr*.85);
+  float b=uCoat.w, fl=sin(q.y*7.-uTime*10.+z*5.)*.5+.5; c=mix(c,c*vec3(.45,.36,.34),b*.55*z); c+=mix(vec3(2.6,.40,.04),vec3(3.6,1.7,.30),fl)*b*(pw(1.-nv,2.)*.75+smoothstep(.62,.92,z2*.5+fl*.5)*.55); return c; }
+vec3 done(vec3 c, vec3 rel, vec3 n){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; float nv=max(dot(n,-normalize(rel)),0.); if(uCoat.x+uCoat.y+uCoat.z+uCoat.w>.02) c=coat(c,rel,n,nv); if(uEcho.a>.01){ float q=dot(c,vec3(.25,.55,.2)), r=1.-nv, f=step(.80,fract(rel.x*1.7+rel.y*2.3+n.x*2.+n.y*3.1)); vec3 k=vec3(.030,.026,.050)*(1.+.9*q)+uEcho.rgb*(smoothstep(.52,.60,r)*.85+smoothstep(.80,.86,r)*1.7+f*.10+smoothstep(1.6,3.2,q)*.9); c=mix(c,k,uEcho.a); } c=mix(c,vec3(5.),uFlash*(.55+.45*pw(1.-nv,1.5))); c=aerial(c,rel); vec3 fg=skyL(normalize(vec3(rel.x,.35*length(rel),rel.z)))*1.25; c=mix(c,fg,uFogIn); return mix(c,c*uMood.rgb+uMood.rgb*.04,uMood.a*.75); }
 #endif
 
 `;
@@ -140,7 +146,7 @@ export class Fighter {
     this.btex = new T.DataTexture(new Float32Array(n * 3 * 4), n * 3, 1, T.RGBAFormat, T.FloatType); this.btex.minFilter = this.btex.magFilter = T.NearestFilter; this.btex.generateMipmaps = false;
     this.off = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const p = this.par[i]; for (let k = 0; k < 3; k++) this.off[i * 3 + k] = this.head[i * 3 + k] - (p >= 0 ? this.head[p * 3 + k] : 0); }
     const cut = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), buf0 = cut(typeof D.b === 'string' ? globalThis.FILES(D.b) : D.b), buf1 = H && cut(H.b); const S = Fighter.S, g = gfx.g;
-    const own = this.u = { uToon: g.uToon, tBones: { value: this.btex }, uTile: { value: tile }, uAura: { value: new T.Vector4(.2, .6, 1, 0) }, uGlow: { value: new T.Vector4(0, 0, 0, 0) }, uEyeG: { value: new T.Vector4(0, 0, 0, 0) }, uWet: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uFogIn: { value: 0 }, uMorph: { value: new T.Vector2() }, uSq: { value: 0 }, uFade: { value: 0 }, uAlt: { value: 0 }, uWay: { value: def.el ?? 0 }, uTint: { value: new T.Vector4(0, 0, 0, 0) }, uEcho: { value: new T.Vector4(0, 0, 0, 0) }, uGaze: { value: new T.Vector2() }, uGround: shared.uGround, tShad: shared.tShad, uShM: shared.uShM, uShOn: shared.uShOn, uFt: shared.uFt, uFtR: shared.uFtR };
+    const own = this.u = { uToon: g.uToon, tBones: { value: this.btex }, uTile: { value: tile }, uAura: { value: new T.Vector4(.2, .6, 1, 0) }, uGlow: { value: new T.Vector4(0, 0, 0, 0) }, uEyeG: { value: new T.Vector4(0, 0, 0, 0) }, uCoat: { value: new T.Vector4() }, uBodyP: { value: new T.Vector4(0, 0, 0, 1.9) }, uHeat: { value: 0 }, uFlash: { value: 0 }, uFogIn: { value: 0 }, uMorph: { value: new T.Vector2() }, uSq: { value: 0 }, uFade: { value: 0 }, uAlt: { value: 0 }, uWay: { value: def.el ?? 0 }, uTint: { value: new T.Vector4(0, 0, 0, 0) }, uEcho: { value: new T.Vector4(0, 0, 0, 0) }, uGaze: { value: new T.Vector2() }, uGround: shared.uGround, tShad: shared.tShad, uShM: shared.uShM, uShOn: shared.uShOn, uFt: shared.uFt, uFtR: shared.uFtR };
     const base = { ...g, ...own }; const mk = (e, k, fs, extra, buf) => { const G = new T.BufferGeometry(); const a = (name, arr, size, norm, stride) => { const ib = new T.InterleavedBuffer(arr, stride); G.setAttribute(name, new T.InterleavedBufferAttribute(ib, size, 0, norm)); };
       a('position', new Uint16Array(buf, e.pos, e.v * 4), 3, true, 4); a('nrm', new Int8Array(buf, e.nrm, e.v * 4), 2, true, 4); a('bi', new Uint8Array(buf, e.bi, e.v * 4), 4, false, 4); a('bw', new Uint8Array(buf, e.bw, e.v * 4), 4, true, 4);
       if (k === 0) a('uv', new Uint16Array(buf, e.uv, e.v * 2), 2, true, 2); else { a('uv', new Int16Array(buf, e.uv, e.v * 2), 2, false, 2); a('col', new Uint8Array(buf, e.col, e.v * 4), 4, true, 4); a('prm', new Uint8Array(buf, e.prm, e.v * 4), 4, false, 4); }

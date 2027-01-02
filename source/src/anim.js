@@ -73,7 +73,9 @@ export class Animator {
     const vdir = sp > .5 ? [s.vx / sp, s.vy / sp, s.vz / sp] : [sy, 0, cy]; const flyQ = () => { const e = Math.asin(cl(vdir[1], -1, 1)), h = Math.hypot(vdir[0], vdir[2]); const y = h > .12 ? Math.atan2(vdir[0], vdir[2]) : s.yaw; return Q.mul(Q.ax([0, 1, 0], y), Q.ax([1, 0, 0], -e)); }; const idle = () => { mixInto(this.tgt, get(idleA), get(idleB), br); idleK = 1; }; const near = Math.hypot(o.x - s.x, o.y - s.y, o.z - s.z), up = cl((o.y - s.y) / Math.max(near, 1), -.9, .9);
     switch (st) {
       case ST.INTRO: this.k(Y.intro, s.pt); rate = 13; if (Y.roars) { const r = sm(38, 50, s.pt) * (1 - sm(104, 126, s.pt)); jaw = .1 + .9 * r; tremble = r * .8; aura = r; } else aura = .5 * sm(80, 110, s.pt) * (1 - sm(120, 145, s.pt)); break;
-      case ST.FREE: { idle(); look = 1; run = 1; rate = 17; break; }
+      case ST.FREE: { idle(); look = 1; run = 1; rate = 17;
+        // nobody near enough to hit: a word with their shoulders, a hand held out. Gone the moment there's something to do
+        if (Y.idle && sp < .9 && near > 7 && !s.charge) { this.wait = (this.wait || 0) + dt * ts; if (!this.fid && this.wait > (this.nx ??= 2.5 + rnd() * 4)) { this.wh = ((this.wh ?? (rnd() * 2 | 0)) + 1) % Y.idle.length; this.fid = { L: Y.idle[this.wh], t: 0 }; } const F = this.fid; if (F) { F.t += dt * 60 * ts; if (F.t > F.L.at(-1)[0]) { this.fid = null; this.wait = 0; this.nx = 4 + rnd() * 5; } else { this.k(F.L, F.t); idleK = 0; run = 0; rate = 17; look = .6; } } } else { this.wait = 0; this.fid = null; } break; }
       case ST.RUSH: this.tgt.set(get(z ? 'fly' : 'dash')); rq = flyQ(); rate = 26; aura = .7; grit = .9; grip = false; lean = 0; break;
       case ST.SRUSH: this.tgt.set(get('srush')); rq = flyQ(); rate = 26; aura = 1; yell = .8; jaw = .7; grip = false; lean = 0; break;
       // after them. Catching up; then time all but stops and they swing round and over, winding up all the way, tighter the longer it's held

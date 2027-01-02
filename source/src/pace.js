@@ -25,3 +25,21 @@ export class Pace {
     if (this.k === k0 && this.tier === t0) return false; this.cool = Math.max(this.cool, 14); return true;
   }
 }
+// The quick half of the same job. Sixty a second means every picture on time, not sixty on average, so this one watches for single late ones. It can change how many dots are painted
+// from one picture to the next for nothing (see dial in gfx.js), so it gives way the moment two come late together, and takes it back a little at a time while nothing is late. It remembers
+// where the trouble began and stays under it, for longer each time, or it would stumble over the same step every few seconds. And if painting less doesn't help, painting was never the
+// trouble: it puts the picture back and leaves the rest to Pace
+export class Gov {
+  constructor(set, floor = .70) { Object.assign(this, { set, floor, s: 1, late: [], n: 0, ok: 0, top: 1, hold: 0, fails: 0, wait: 0, low: 0, off: 0 }); }
+  put(s) { s = Math.max(this.floor, Math.min(1, s)); if (Math.abs(s - this.s) < .004) return; this.s = s; this.set(s); }
+  clear() { this.late.length = 0; this.ok = 0; this.wait = 20; }
+  // one picture took this long, and this is how long it should have taken
+  tick(ms, goal) {
+    this.n++; if (ms > 100) { this.clear(); return; } if (this.off > 0) { if (--this.off === 0) this.clear(); return; } if (this.wait > 0) { this.wait--; return; }
+    if (this.hold > 0 && --this.hold === 0) this.top = Math.min(1, this.top + .08);
+    if (ms > goal * 1.35) { this.ok = 0; this.late.push(this.n); while (this.late.length && this.late[0] < this.n - 30) this.late.shift(); if (this.late.length < 2) return; const all = this.late.length; this.late.length = 0;
+      if (this.s <= this.floor + .005) { if (++this.low > 3) { this.low = 0; this.off = 1500; this.put(1); } return; } // as small as it goes and still late: not our doing
+      this.top = Math.max(this.floor, this.s - .03); this.hold = Math.min(5400, 700 * 2 ** Math.min(3, this.fails++)); this.put(this.s * (ms > goal * 1.9 || all > 2 ? .90 : .94)); this.wait = 6; return; }
+    if (++this.ok > 45) { this.ok = 0; this.low = 0; if (this.s < this.top - .005) this.put(Math.min(this.top, this.s + .025)); else if (this.hold === 0 && this.top < 1) this.hold = 300; if (this.fails && this.n % 3600 < 46) this.fails--; }
+  }
+}
