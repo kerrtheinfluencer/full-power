@@ -1,4 +1,4 @@
-import { record } from './box.js'; import * as T from 'three';
+import { record } from './box.js'; import * as T from 'three'; import { Clear } from './clear.js';
 import { COMMON, ATMO, SKYREAD, FXLIGHT, raw } from './glsl.js';
 
 const VS = /* glsl */`in vec3 position; out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
@@ -129,16 +129,24 @@ export class Gfx {
     const n = this.nb = 6; this.bloom = []; for (let i = 0; i < n; i++) this.bloom.push(rt(4, 4));
     this.bloomU = []; for (let i = 0; i < n - 1; i++) this.bloomU.push(rt(4, 4));
     this.pDown = pass(COMMON + /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D t; uniform vec2 px; uniform float first;
-      vec3 s(vec2 d){ vec3 c=texture(t,vUv+d*px).rgb; if(first>.5){ c=min(fin(c),vec3(60.)); float l=max(c.r,max(c.g,c.b)); float k=l-1.15; k=clamp(k+.35,0.,.7); k=k*k/1.4; c*=max(k,l-1.15)/max(l,1e-4); c/=1.+l*.04; } return c; }
+      vec3 s(vec2 d){ vec3 c=texture(t,vUv+d*px).rgb; if(first>1.5) c/=max(1.-max(c.r,max(c.g,c.b)),.012); if(first>.5){ c=min(fin(c),vec3(60.)); float l=max(c.r,max(c.g,c.b)); float k=l-1.15; k=clamp(k+.35,0.,.7); k=k*k/1.4; c*=max(k,l-1.15)/max(l,1e-4); c/=1.+l*.04; } return c; }
       void main(){ vec3 a=s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)); vec3 b=s(vec2(-2.,0.))+s(vec2(2.,0.))+s(vec2(0.,-2.))+s(vec2(0.,2.)); o=vec4(a*.17+b*.05+s(vec2(0.))*.12,1.); }`, { t: { value: null }, px: { value: new T.Vector2() }, first: { value: 0 } });
     this.pUp = pass(COMMON + /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D t,b; uniform vec2 px; uniform float k;
       void main(){ vec3 c=texture(t,vUv).rgb*4.; c+=(texture(t,vUv+vec2(px.x,0.)).rgb+texture(t,vUv-vec2(px.x,0.)).rgb+texture(t,vUv+vec2(0.,px.y)).rgb+texture(t,vUv-vec2(0.,px.y)).rgb)*2.; c+=texture(t,vUv+px).rgb+texture(t,vUv-px).rgb+texture(t,vUv+px*vec2(1.,-1.)).rgb+texture(t,vUv+px*vec2(-1.,1.)).rgb; o=vec4(texture(b,vUv).rgb+c/16.*k,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } });
     this.post = { uExp: { value: 1 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) }, uShock: { value: [0, 1, 2].map(() => new T.Vector4()) }, uShockR: { value: [0, 1, 2].map(() => new T.Vector4()) }, uBlur: { value: new T.Vector4(0.5, 0.5, 0, 0) }, uInk: { value: 0 }, uInkP: { value: new T.Vector4(.5, .5, 0, 0) }, uCA: { value: 0 }, uVig: { value: 1 }, uTint: { value: new T.Vector4(1, 1, 1, 0) }, uSunS: { value: new T.Vector4() }, uSpeed: { value: new T.Vector4(0.5, 0.5, 0, 0) }, uGrain: { value: 0.5 }, uAsp: { value: 2 } };
-    this.pOut = pass(COMMON + /* glsl */`in vec2 vUv; out vec4 o; uniform float uToon; uniform sampler2D t,b; uniform vec2 px; uniform float uExp,uInk,uCA,uVig,uTime,uGrain,uAsp; uniform vec4 uFlash,uShock[3],uShockR[3],uBlur,uTint,uSunS,uSpeed,uInkP;
+    this.pOut = pass(COMMON + /* glsl */`in vec2 vUv; out vec4 o; uniform float uToon; uniform sampler2D t,b,tA; uniform vec2 px; uniform float uExp,uInk,uCA,uVig,uTime,uGrain,uAsp; uniform float uSharp; uniform vec4 uFlash,uShock[3],uShockR[3],uBlur,uTint,uSunS,uSpeed,uInkP;
       vec3 aces(vec3 x){ const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777), B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); vec3 v=A*x; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return clamp(B*v,0.,1.); }
-      vec3 tm(vec3 c){ return c/(1.+max(c.r,max(c.g,c.b))); }
+      vec3 tm(vec3 c){ return c/(1.+max(c.r,max(c.g,c.b))); } vec3 un(vec3 s){ return s/max(1.-max(s.r,max(s.g,s.b)),.012); }
+      #ifdef CLEAR
+      vec3 T_(vec2 p){ return un(texture(t,p).rgb); }
+      #else
+      vec3 T_(vec2 p){ return texture(t,p).rgb; }
+      #endif
       vec3 fx(vec2 uv){ // edge smoothing for the lower settings
-        #ifdef FXAA
+        #ifdef CLEAR
+        // it comes at full size already. A touch of sharpening, less where there's contrast enough, and never past what the neighbours show
+        vec3 m=texture(t,uv).rgb, a=texture(t,uv-vec2(0.,px.y)).rgb, b2=texture(t,uv-vec2(px.x,0.)).rgb, d=texture(t,uv+vec2(px.x,0.)).rgb, e=texture(t,uv+vec2(0.,px.y)).rgb; vec3 lo=min(min(a,b2),min(d,e)), hi=max(max(a,b2),max(d,e)); vec3 h1=min(lo,m)/max(4.*hi,vec3(1e-3)), h2=(1.-max(hi,m))/min(4.*lo-4.,vec3(-1e-3)); vec3 l3=max(-h1,h2); float lb=clamp(max(l3.r,max(l3.g,l3.b)),-.1875,0.)*uSharp; return un(clamp((lb*(a+b2+d+e)+m)/(4.*lb+1.),0.,.988));
+        #elif defined(FXAA)
         vec3 m=texture(t,uv).rgb; vec3 W=vec3(.299,.587,.114); float lm=log2(1.+dot(m,W)); float a=log2(1.+dot(texture(t,uv+px*vec2(-1.,-1.)).rgb,W)),b2=log2(1.+dot(texture(t,uv+px*vec2(1.,-1.)).rgb,W)),c=log2(1.+dot(texture(t,uv+px*vec2(-1.,1.)).rgb,W)),d=log2(1.+dot(texture(t,uv+px*vec2(1.,1.)).rgb,W));
         float mn=min(lm,min(min(a,b2),min(c,d))),mx=max(lm,max(max(a,b2),max(c,d))); if(mx-mn<max(.03,mx*.1)) return m; vec2 dr=vec2(-((a+b2)-(c+d)),(a+c)-(b2+d)); float rd=max((a+b2+c+d)*.03,.01), rc=1./(min(abs(dr.x),abs(dr.y))+rd); dr=clamp(dr*rc,-8.,8.)*px; vec3 A=.5*(texture(t,uv+dr*(-1./6.)).rgb+texture(t,uv+dr*(1./6.)).rgb); vec3 B=A*.5+.25*(texture(t,uv-dr*.5).rgb+texture(t,uv+dr*.5).rgb); float lb=log2(1.+dot(B,W)); return lb<mn||lb>mx?A:B;
         #else
@@ -149,9 +157,9 @@ export class Gfx {
       }
       void main(){ vec2 uv=vUv; for(int i=0;i<3;i++){ if(uShockR[i].y<=0.) continue; vec2 e=(uv-uShock[i].xy)*vec2(uAsp,1.); float r=length(e), w=uShockR[i].z, x=(r-uShockR[i].x)/w; if(abs(x)<1.){ float k=cos(x*1.5708); uv-=e/max(r,1e-3)/vec2(uAsp,1.)*k*k*uShockR[i].y*sin(-x*3.14159)*1.3; } }
         vec3 c; vec2 dv=uv-uBlur.xy; float bl=uBlur.z*smoothstep(uBlur.w,uBlur.w+.55,length(dv*vec2(uAsp,1.)));
-        if(bl>.002){ c=vec3(0.); float j=ign(gl_FragCoord.xy+uTime*61.); for(int i=0;i<9;i++){ float f=(float(i)+j)/9.; vec2 p=uv-dv*bl*f; vec3 s=texture(t,p).rgb; c+=s; } c/=9.; }
-        else if(uCA>.0001){ vec2 k=dv*uCA; c=vec3(texture(t,uv+k).r,texture(t,uv).g,texture(t,uv-k).b); } else c=fx(uv);
-        if(odd(c.x)||odd(c.y)||odd(c.z)) c=.25*(fin(texture(t,uv+px*vec2(2.,0.)).rgb)+fin(texture(t,uv-px*vec2(2.,0.)).rgb)+fin(texture(t,uv+px*vec2(0.,2.)).rgb)+fin(texture(t,uv-px*vec2(0.,2.)).rgb));
+        if(bl>.002){ c=vec3(0.); float j=ign(gl_FragCoord.xy+uTime*61.); for(int i=0;i<9;i++){ float f=(float(i)+j)/9.; vec2 p=uv-dv*bl*f; vec3 s=T_(p); c+=s; } c/=9.; }
+        else if(uCA>.0001){ vec2 k=dv*uCA; vec3 r0=T_(uv+k), g0=T_(uv), b0=T_(uv-k); c=vec3(r0.r,g0.g,b0.b); } else c=fx(uv);
+        if(odd(c.x)||odd(c.y)||odd(c.z)) { vec3 q0=T_(uv+px*vec2(2.,0.)), q1=T_(uv-px*vec2(2.,0.)), q2=T_(uv+px*vec2(0.,2.)), q3=T_(uv-px*vec2(0.,2.)); c=.25*(fin(q0)+fin(q1)+fin(q2)+fin(q3)); }
         c+=texture(b,uv).rgb*mix(.115,.072,uToon);
         // sun shafts and glow when it is in view
         if(uSunS.z>.001){ vec2 sv=(uv-uSunS.xy)*vec2(uAsp,1.); c+=vec3(1.,.78,.52)*uSunS.z*(.16*exp(-dot(sv,sv)*5.)); }
@@ -163,32 +171,32 @@ export class Gfx {
         // grade: cool shadows, warm lights, gentle curve
         float l=dot(c,vec3(.299,.587,.114)); c+=mix(vec3(.012,.004,.030),vec3(.020,.006,-.022),smoothstep(.15,.85,l))*(1.-abs(l-.5)*.6); c=mix(vec3(l),c,mix(1.09,1.34,uToon)); c=mix(c,c*c*(3.-2.*c),mix(.20,.12,uToon)); c=max(c,0.); if(uToon>.5) c=pw(c,vec3(.92));
         // the impact frame: for a blink the world is only paper and ink
-        if(uInk>.001){ float m=smoothstep(.2,.6,texture(t,vUv).a-1.), dl=0.; for(int i=0;i<12;i++){ float q=float(i)*.5236; dl=max(dl,texture(t,vUv+vec2(cos(q)/uAsp,sin(q))*.0125).a-1.); } dl=smoothstep(.2,.6,dl); vec2 e=(vUv-uInkP.xy)*vec2(uAsp,1.); float r=length(e), a=atan(e.y,e.x)/6.2831853+.5; float N=34., id=floor(a*N), f=abs(fract(a*N)-.5)*2., h=hash12(vec2(id,uInkP.z)), h2=hash12(vec2(id+7.,uInkP.z)); float w=h*.95*smoothstep(.10+.28*h2,.95,r); float ray=smoothstep(w+.04,w-.04,f)*step(.02,w); float N2=13., id2=floor(a*N2), f2=abs(fract(a*N2)-.5)*2.; float star=smoothstep(.006,-.006,r-mix(.10+.16*hash12(vec2(id2,uInkP.z+3.)),.05,pw(f2,.6))); bool inv=uInk>1.5; vec3 paper=inv?vec3(.02,.01,.04):uInkP.w>.5?vec3(1.,.90,.72):vec3(.90,.97,1.), ink=inv?vec3(1.):vec3(.03,.01,.05); vec3 q=mix(paper,ink,max(ray,star*.0)); q=mix(q,inv?vec3(1.):vec3(1.,.22,.10),star); q=mix(q,paper,dl); q=mix(q,ink,m); c=q; }
-        c+=(hash12(gl_FragCoord.xy+fract(uTime)*311.)-.5)*(.028*uGrain); o=vec4(c,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, uTime: this.g.uTime, uToon: this.g.uToon, ...this.post }, { mat: { defines: this.q.msaa ? {} : { FXAA: 1 } } });
+        if(uInk>.001){ float m=smoothstep(.2,.6,texture(tA,vUv).a-1.), dl=0.; for(int i=0;i<12;i++){ float q=float(i)*.5236; dl=max(dl,texture(tA,vUv+vec2(cos(q)/uAsp,sin(q))*.0125).a-1.); } dl=smoothstep(.2,.6,dl); vec2 e=(vUv-uInkP.xy)*vec2(uAsp,1.); float r=length(e), a=atan(e.y,e.x)/6.2831853+.5; float N=34., id=floor(a*N), f=abs(fract(a*N)-.5)*2., h=hash12(vec2(id,uInkP.z)), h2=hash12(vec2(id+7.,uInkP.z)); float w=h*.95*smoothstep(.10+.28*h2,.95,r); float ray=smoothstep(w+.04,w-.04,f)*step(.02,w); float N2=13., id2=floor(a*N2), f2=abs(fract(a*N2)-.5)*2.; float star=smoothstep(.006,-.006,r-mix(.10+.16*hash12(vec2(id2,uInkP.z+3.)),.05,pw(f2,.6))); bool inv=uInk>1.5; vec3 paper=inv?vec3(.02,.01,.04):uInkP.w>.5?vec3(1.,.90,.72):vec3(.90,.97,1.), ink=inv?vec3(1.):vec3(.03,.01,.05); vec3 q=mix(paper,ink,max(ray,star*.0)); q=mix(q,inv?vec3(1.):vec3(1.,.22,.10),star); q=mix(q,paper,dl); q=mix(q,ink,m); c=q; }
+        c+=(hash12(gl_FragCoord.xy+fract(uTime)*311.)-.5)*(.028*uGrain); o=vec4(c,1.); }`, { t: { value: null }, b: { value: null }, tA: { value: null }, uSharp: { value: .55 }, px: { value: new T.Vector2() }, uTime: this.g.uTime, uToon: this.g.uToon, ...this.post }, { mat: { defines: this.q.clear ? { CLEAR: 1 } : this.q.msaa ? {} : { FXAA: 1 } } }); if (this.q.clear) this.clear = new Clear(this, pass);
   }
 
   size(w, h, ow = w, oh = h) {                          // w,h: picture size actually worked out; ow,oh: size it is shown at
-    w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h)); ow = Math.max(w, Math.round(ow)); oh = Math.max(h, Math.round(oh)); if (this.ow !== ow || this.oh !== oh) { this.ow = ow; this.oh = oh; this.r.setPixelRatio(1); this.r.setSize(ow, oh, false); } if (this.w === w && this.h === h) return; this.w = w; this.h = h;
-    if (this.main) this.main.dispose();
-    this.main = rt(w, h, { depthBuffer: true, samples: this.q.msaa || 0 }); this.g.uRes.value.set(w, h);
-    const cs = this.q.cloudScale || 0.3; this.tCloud.setSize(Math.max(32, Math.round(w * cs)), Math.max(32, Math.round(h * cs)));
+    w = Math.max(64, Math.round(w)); h = Math.max(64, Math.round(h)); ow = Math.max(w, Math.round(ow)); oh = Math.max(h, Math.round(oh)); if (this.ow !== ow || this.oh !== oh) { this.ow = ow; this.oh = oh; this.clear?.size(ow, oh); this.r.setPixelRatio(1); this.r.setSize(ow, oh, false); } if (this.w === w && this.h === h) return; this.w = w; this.h = h;
+    if (this.main) { this.main.depthTexture?.dispose(); this.main.dispose(); }
+    this.main = rt(w, h, { depthBuffer: true, samples: this.clear ? 0 : this.q.msaa || 0, ...this.clear && { depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter } }); this.g.uRes.value.set(w, h);
+    const cs = (this.q.cloudScale || 0.3) * (this.clear ? Math.min(1.5, Math.sqrt(ow / w)) : 1); this.tCloud.setSize(Math.max(32, Math.round(w * cs)), Math.max(32, Math.round(h * cs)));
     let a = w >> 1, b = h >> 1; for (let i = 0; i < this.nb; i++) { this.bloom[i].setSize(Math.max(2, a), Math.max(2, b)); if (i < this.nb - 1) this.bloomU[i].setSize(Math.max(2, a), Math.max(2, b)); a >>= 1; b >>= 1; }
     this.cam.aspect = w / h;
   }
 
   frame(dt, hooks = {}) {
     const g = this.g, cam = this.cam, r = this.r; r.info.reset();
-    cam.position.set(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); g.uCam.value.set(this.camW.x, this.camW.y, this.camW.z);
+    cam.position.set(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); this.clear?.nudge(cam, this.w, this.h); g.uCam.value.set(this.camW.x, this.camW.y, this.camW.z);
     const inv = this.pCloud.u.uInv.value; inv.copy(cam.projectionMatrixInverse).premultiply(new T.Matrix4().extractRotation(cam.matrixWorld)); this.bg.u.uInv.value.copy(inv);
     const hk = Math.max((this.camW.y - g.uSea.value) * 1e-3, 0.002); if (Math.abs(hk - this.skyH) > hk * 0.004) { this.skyH = hk; this.pSky.u.uH.value = hk; this.run(this.pSky, this.tSky); }
     g.uCloudOver.value = hk > 1.9 ? 1 : 0; this.pCloud.u.uMaxD.value = hk < 1.4 ? 40 : Math.min(45 + hk * 4, 90); this.pCloud.u.uJit.value = this.q.jitter ? (this.n = ((this.n || 0) + 1) % 8) : 0;
     if (hk < 14) this.run(this.pCloud, this.tCloud); else { r.setRenderTarget(this.tCloud); r.setClearColor(0, 1); r.clear(true, false, false); }
     if (hooks.before) hooks.before();
     r.setRenderTarget(this.main); r.setClearColor(0, 1); r.clear(true, true, false); r.render(this.scene, cam);
-    let src = this.main.texture, sw = this.w, sh = this.h; const D = this.pDown, U = this.pUp;
-    for (let i = 0; i < this.nb; i++) { D.u.t.value = src; D.u.px.value.set(1 / sw, 1 / sh); D.u.first.value = i ? 0 : 1; this.run(D, this.bloom[i]); src = this.bloom[i].texture; sw = this.bloom[i].width; sh = this.bloom[i].height; }
+    const big = this.clear?.run(hooks.who); let src = big ? big.texture : this.main.texture, sw = this.w, sh = this.h; const D = this.pDown, U = this.pUp;
+    for (let i = 0; i < this.nb; i++) { D.u.t.value = src; D.u.px.value.set(1 / sw, 1 / sh); D.u.first.value = i ? 0 : big ? 2 : 1; this.run(D, this.bloom[i]); src = this.bloom[i].texture; sw = this.bloom[i].width; sh = this.bloom[i].height; }
     let up = this.bloom[this.nb - 1]; for (let i = this.nb - 2; i >= 0; i--) { U.u.t.value = up.texture; U.u.b.value = this.bloom[i].texture; U.u.px.value.set(1 / up.width, 1 / up.height); U.u.k.value = 1.05; this.run(U, this.bloomU[i]); up = this.bloomU[i]; }
-    const O = this.pOut; O.u.t.value = this.main.texture; O.u.b.value = up.texture; O.u.px.value.set(1 / this.w, 1 / this.h); O.u.uAsp.value = this.w / this.h;
+    const O = this.pOut; O.u.tA.value = this.main.texture; O.u.t.value = big ? big.texture : this.main.texture; O.u.b.value = up.texture; if (big) O.u.px.value.set(1 / this.ow, 1 / this.oh); else O.u.px.value.set(1 / this.w, 1 / this.h); O.u.uAsp.value = this.w / this.h;
     const sv = g.uSun.value.clone().applyMatrix4(cam.matrixWorldInverse); if (sv.z < 0) { const p = sv.clone().applyMatrix4(cam.projectionMatrix); const m = Math.max(Math.abs(p.x), Math.abs(p.y)); O.u.uSunS.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, Math.max(0, 1 - Math.max(0, m - 0.8) * 1.6) * (1 - g.uNight.value.x), 0); } else O.u.uSunS.value.z = 0;
     this.run(O, null);
   }

@@ -4,7 +4,7 @@ import * as T from 'three';
 import { COMMON, ATMO, SKYREAD, FXLIGHT, raw } from './glsl.js'; import { CLOUDS, OCEAN } from './gfx.js'; import { SURF, SHAPES } from './world.js'; import { Shade } from './shade.js'; import { FALL } from './fall.js'; import { Herd } from './see.js';
 const HEAD = COMMON + ATMO + SKYREAD + FXLIGHT + CLOUDS + OCEAN, NOTHING = 1e5;
 // a rock between you and a fighter goes thin instead of getting in the way
-const THIN = /* glsl */`uniform vec4 uSee[2]; uniform float uMir; float thin(vec3 rel, float dist){ float k=1.-smoothstep(1.4,3.4,dist); if(uMir>.5) return 0.; for(int i=0;i<2;i++){ if(uSee[i].w<.5) continue; float L=length(uSee[i].xyz); vec3 e=uSee[i].xyz/max(L,.01); float al=dot(rel,e); if(al<0.||al>L-1.) continue; k=max(k,1.-smoothstep(1.3+.012*L,2.3+.030*L,length(rel-e*al))); } return k; }\n`;
+export const THIN = /* glsl */`uniform vec4 uSee[2]; uniform float uMir; float thin(vec3 rel, float dist){ float k=1.-smoothstep(1.4,3.4,dist); if(uMir>.5) return 0.; for(int i=0;i<2;i++){ if(uSee[i].w<.5) continue; float L=length(uSee[i].xyz); vec3 e=uSee[i].xyz/max(L,.01); float al=dot(rel,e); if(al<0.||al>L-1.) continue; k=max(k,1.-smoothstep(1.3+.012*L,2.3+.030*L,length(rel-e*al))); } return k; }\n`;
 const ROCKV = COMMON + FALL + /* glsl */`in vec3 position; in float ao; in vec2 nrm; in vec4 iA,iB,iC; uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uLo,uHi,uCam,uOff,uAt; uniform float uFx,uTime,uKind,uLeg; out vec3 vR,vN,vW; out vec3 vA; out float vK,vL;
 #ifdef TOP
 const float TP=1.;

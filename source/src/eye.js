@@ -1,0 +1,45 @@
+// The camera for Elements. One rig, never two pictures blended: a direction, a distance and a point it turns round.
+// It turns no faster than an eye can follow, it always stands back far enough that both of them fit, and it never goes inside rock:
+// with something in the way it comes closer and opens the lens, or walks round to where there's room
+import { view } from './view.js';
+const cl = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, sm = (a, b, v) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), { sin, cos, tan, abs, hypot, max, min, exp, atan, sqrt } = Math;
+const TRY = [0, .32, -.32, .64, -.64, .98, -.98, 1.4, -1.4, 1.95, -1.95];
+export class Eye {
+  constructor(el) { this.el = el; this.reset(); }
+  reset() { this.set = false; this.y = 0; this.w = 0; this.e = .2; this.r = 6; this.q = [0, 0, 0]; this.side = 1; this.mir = 0; this.av = 0; this.ae = 0; this.n = 0; this.arm = 0; this.open = 0; this.near = []; this.hold = 0; }
+  // the ground, or the top of the water
+  low(x, z) { const g = this.el.g, y = g.floor(x, z); return g.sim.x.water_at(x, z) > 0 ? max(y, 0) : y; }
+  at(x, y, z, pad) { if (this.low(x, z) + pad > y) return 1; for (const r of this.near) { if (y > r.top + pad) continue; const u = x - r.x, v = z - r.z, k = cl(u * r.dx + v * r.dz, -r.half, r.half); if (hypot(u - r.dx * k, v - r.dz * k) < r.r + pad) return 2; } if (!pad) for (const s of this.up) if (y < s[3] && hypot(x - s[0], z - s[2]) < s[4]) return 3; return 0; }
+  // (stones that stand up in a fight melt away when they come between, so they don't push it about: see thin() in breaks.js)
+  // how far back from p there's room, going the way d
+  free(p, d, D) { let s = .7; for (; s <= D + .3; s += .45) if (this.at(p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s, .38)) return max(.5, s - .5); return D; }
+  sees(a, b) { const X = b[0] - a[0], Y = b[1] - a[1], Z = b[2] - a[2], L = hypot(X, Y, Z), n = Math.ceil(L / .6); for (let i = 1; i < n; i++) { const t = i / n; if ((1 - t) * L < .9) break; const h = this.at(a[0] + X * t, a[1] + Y * t, a[2] + Z * t, 0); if (h) return h; } return 0; }
+  gather(x, z) { const g = this.el.g, M = this.el.m, F = M.SF, B = M.SB; this.near = g.w.rocks.filter(r => r.solid && abs(r.x - x) < r.half + r.r + 36 && abs(r.z - z) < r.half + r.r + 36 && g.w.rockOn(r.i)); this.up = []; if (B) for (let i = 0; i < M.K; i++) { const b = i * M.SS + 88; if (!B[b] || B[b + 5] !== 2) continue; const j = i * M.SS / 4, r = F[j + 13]; if (r > .7) this.up.push([F[j], F[j + 1], F[j + 2], F[j + 1] + r * 1.7, r * .85]); } }
+  // the directions of the picture: into it, across it, up it
+  axes(y, e) { const c = cos(e), s = sin(e); return [[sin(y) * c, -s, cos(y) * c], [-cos(y), 0, sin(y)], [sin(y) * s, c, cos(y) * s]]; }
+  // from that direction, how far back and how far across to have all of it in the picture
+  fit(o, pts, F, R, U, tv, asp, tall, shift, base) { const a = tv * asp * (tall ? .72 : .80), up = tv * (tall ? .62 : .66), dn = tv * .84; let x0 = -1e9, x1 = 1e9, y0 = -1e9, y1 = 1e9; const Q = []; for (const p of pts) { const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], x = d[0] * R[0] + d[1] * R[1] + d[2] * R[2], y = d[0] * U[0] + d[1] * U[1] + d[2] * U[2], z = d[0] * F[0] + d[1] * F[1] + d[2] * F[2]; Q.push([x, y, z]); x0 = max(x0, x - z * a); x1 = min(x1, x + z * a); y0 = max(y0, y - z * up); y1 = min(y1, y + z * dn); }
+    const D = max(base, (x0 - x1) / (2 * a), (y0 - y1) / (up + dn)), m = Q[0], f = Q[Q.length - 1], zf = max(D + f[2], 1), xs = (m[0] * zf + f[0] * D) / (D + zf), ys = (m[1] * zf + f[1] * D) / (D + zf); return [D, cl(xs + shift * D * tv * asp, x0 - D * a, x1 + D * a), cl(ys - .05 * D * tv, y0 - D * up, y1 + D * dn)]; }
+  // dt: real time. m: you. f: who you're fighting. fly: somebody you've just sent away, and how much the picture is theirs
+  run(dt, m, f, hm, hf, asp, fly, fw, shift) {
+    const tall = asp < 1, dx = f.x - m.x, dz = f.z - m.z, d = hypot(dx, dz), L = cl(d, 1.5, 26), far = sm(3.5, 12, L), up = f.y - m.y; if (d > .9 || !this.set) this.want = Math.atan2(dx, dz); const want = this.want, off = tall ? mix(.40, .20, far) : mix(.74, .33, far), slow = k => 1 - exp(-dt * k);
+    if (!(this.n++ % 5) || !this.set) this.gather(m.x, m.z); if (!this.set) { this.y = want + off * this.side; this.w = 0; }
+    // whichever side of the two of them it's already on. Close up it doesn't matter which of them is nearer, so when they change places the picture stays where it is
+    const A = s => wrap(want + off * s - this.y), B = s => wrap(want + Math.PI - off * s - this.y); if (abs(A(-this.side)) < abs(A(this.side)) - .30) this.side *= -1; if (this.mir ? d > 6.5 || abs(B(this.side)) > abs(A(this.side)) + .35 : d < 4.6 && min(abs(B(1)), abs(B(-1))) < abs(A(this.side)) - .50) { this.mir ^= 1; if (this.mir) this.side = abs(B(1)) < abs(B(-1)) ? 1 : -1; else this.side = abs(A(1)) < abs(A(-1)) ? 1 : -1; }
+    let to = this.mir ? want + Math.PI - off * this.side : want + off * this.side; if (fly && fw > .02) { const h = Math.atan2(fly.d[0], fly.d[1]), e = wrap(h + .30 * this.side - to); if (abs(e) < 1.5) to += e * fw; }
+    const pitch = (tall ? .24 : .19) - cl(up, -9, 13) * .022 + .05 * far, c = [m.x, m.y + hm * .62, m.z], look = min(1, abs(view.y) / 1.1);
+    // is there a better place to stand? Asked a few times a second
+    const base = (tall ? 5.6 : 4.5) + hm * .32 + L * (tall ? .20 : .15), tv0 = tan((tall ? 62 : mix(50, 43, far)) * .5 * .01745329); const pts = [[m.x, m.y - .1, m.z], [m.x, m.y + hm + .25, m.z], [f.x, f.y - .1, f.z], [f.x, f.y + hf + .25, f.z]];
+    if (this.n % 6 === 1 || !this.set) { const cm = [m.x, m.y + hm * .65, m.z], cf = [f.x, f.y + hf * .65, f.z]; let best = 1e9, by = 0, be = 0, now = 1e9; for (const a of TRY) for (const b of [0, .30]) { const [F, R, U] = this.axes(to + a, pitch + b), [D, x, y] = this.fit(c, pts, F, R, U, tv0, asp, tall, shift, base), p = [c[0] + R[0] * x + U[0] * y, c[1] + U[1] * y, c[2] + R[2] * x + U[2] * y], g = min(D, this.free(p, [-F[0], -F[1], -F[2]], D)), P = [p[0] - F[0] * g, p[1] - F[1] * g, p[2] - F[2] * g]; let k = abs(a) * .55 + b * 1.1 + max(0, D / base - 1) * (tall ? .5 : .25) + (1 - g / D) * 2.6 + abs(a - this.av) * .18 + abs(wrap(to + a - this.y)) * .12; const h1 = this.sees(P, cm), h2 = this.sees(P, cf); k += h1 ? h1 === 3 ? 1.1 : 3 : 0; k += h2 ? h2 === 3 ? .6 : 1.5 : 0; if (a === this.av && b === this.ae) now = k; if (k < best) { best = k; by = a; be = b; } } if (best < now - .30 || now > 1e8) { this.av = by; this.ae = be; } this.hold = now > 2.9 ? .6 : 0; }
+    // turn toward it like something with weight, and never in a whirl
+    { const e = wrap(to + this.av - this.y), top = 2 + (tall ? 1.9 : 1.2) * sm(.7, 1.8, abs(e)) + this.hold, K = tall ? 40 : 30; if (!this.set) this.y = to + this.av; else { let h = dt; while (h > 1e-5) { const s = min(h, 1 / 90), q = wrap(to + this.av - this.y); this.w += (K * q - 2 * sqrt(K) * this.w) * s; this.w = cl(this.w, -top, top); this.y += this.w * s; h -= s; } } this.e += (pitch + this.ae - this.e) * (this.set ? slow(3.2) : 1); }
+    const yaw = this.y + view.y * (1 - fw), el = cl(this.e + view.p, -.35, 1.15), [F, R, U] = this.axes(yaw, el); if (look > 0) for (let i = 2; i < 4; i++) for (let k = 0; k < 3; k++) pts[i][k] = mix(pts[i][k], pts[i - 2][k], look); if (fly && fw > .02) for (let i = 2; i < 4; i++) pts[i] = [mix(pts[i][0], fly.p[0], fw), mix(pts[i][1], fly.p[1] + (i - 2) * hf, fw), mix(pts[i][2], fly.p[2], fw)];
+    // going with somebody who's flying: it leaves you behind
+    const o = fly && fw > .02 ? [mix(c[0], fly.p[0] - fly.d[0] * 1.5, fw * .8), mix(c[1], fly.p[1] + 1, fw * .8), mix(c[2], fly.p[2] - fly.d[1] * 1.5, fw * .8)] : c; if (fw > .3) pts.splice(0, 2);
+    const [D0, x, y] = this.fit(o, pts, F, R, U, tv0, asp, tall, shift, base), D = min(D0, 36), p = [o[0] + R[0] * x + U[0] * y, o[1] + R[1] * x + U[1] * y, o[2] + R[2] * x + U[2] * y];
+    if (!this.set) { this.q = p; this.r = D; this.arm = 0; } else { const l = hypot(p[0] - this.q[0], p[1] - this.q[1], p[2] - this.q[2]), k = slow((tall ? 11 : 9) + 2.4 * max(0, l - 1.2)); for (let i = 0; i < 3; i++) this.q[i] += (p[i] - this.q[i]) * k; this.r += (D - this.r) * slow(D > this.r ? tall ? 14 : 9 : 2.6); }
+    // the room there is, now. In at once, out again slowly
+    const g = this.free(this.q, [-F[0], -F[1], -F[2]], this.r), cut = max(0, this.r - g); this.arm += (cut - this.arm) * (this.set ? slow(cut > this.arm ? 24 : 3.2) : 1); const r = cl(min(this.r - this.arm, g), 1.6, 40); this.set = true;
+    const P = [this.q[0] - F[0] * r, this.q[1] - F[1] * r, this.q[2] - F[2] * r], lo = this.low(P[0], P[2]) + .32; if (P[1] < lo) P[1] += min(lo - P[1], 2.2); this.open += (cl(this.r / r - 1, 0, .75) - this.open) * slow(8); const a = this.y - want; view.lean = wrap(a);
+    return { P, L: [P[0] + F[0] * 9, P[1] + F[1] * 9, P[2] + F[2] * 9], F: [sin(yaw), 0, cos(yaw)], R, fov: min(76, atan(tv0 * (1 + this.open)) * 2 / .01745329), far }; }
+}
